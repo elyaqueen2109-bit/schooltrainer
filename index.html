@@ -79,7 +79,7 @@ h3{color:var(--primary);font-size:17px;margin-top:20px;}
 @keyframes pulse{from{opacity:.7;}to{opacity:1;}}
 .settings-panel{background:rgba(0,0,0,0.5);border:1px solid var(--border);border-radius:16px;padding:25px;margin-top:20px;}
 .settings-panel label{display:block;margin-bottom:8px;color:var(--text-light);font-size:14px;}
-.settings-panel input[type="text"],.settings-panel input[type="email"]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);font-size:15px;margin-bottom:15px;}
+.settings-panel input[type="text"]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);font-size:15px;margin-bottom:15px;}
 .toggle-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;}
 .toggle{position:relative;display:inline-block;width:50px;height:26px;}
 .toggle input{opacity:0;width:0;height:0;}
@@ -154,6 +154,10 @@ h3{color:var(--primary);font-size:17px;margin-top:20px;}
   <div class="subtabs" id="vocabSubtabs"></div>
   <div class="stage-tabs" id="vocabStageTabs"></div>
   <div id="vocabStageContent"></div>
+  <div id="vocabSendWrap" style="margin-top:15px;">
+    <button class="btn-check" onclick="sendVocabResults()">📤 Поделиться результатами</button>
+    <button class="share-btn" style="margin-top:8px;width:100%;" onclick="sendVocabResults(true)">📋 Скопировать результаты</button>
+  </div>
 </div>
 
 <div id="screen-finaltest" class="screen">
@@ -205,10 +209,8 @@ h3{color:var(--primary);font-size:17px;margin-top:20px;}
   <div class="top-bar"><button class="back-btn" onclick="backToMenu()">← Back</button></div>
   <h2>⚙️ Settings</h2>
   <div class="settings-panel">
-    <label>Student name (for files)</label>
+    <label>Student name (for reports)</label>
     <input type="text" id="studentName" placeholder="Ivan Ivanov">
-    <label>Teacher email</label>
-    <input type="email" id="teacherEmail" placeholder="teacher@school.ru">
     <div class="toggle-row"><span>🔒 Focus Lock (Final Test only)</span><label class="toggle"><input type="checkbox" id="focusLockToggle" checked><span class="slider"></span></label></div>
     <div class="toggle-row"><span>🔊 Sound (SpeechSynthesis)</span><label class="toggle"><input type="checkbox" id="soundToggle" checked><span class="slider"></span></label></div>
     <button class="btn-check" onclick="saveSettings()">Save</button>
@@ -383,7 +385,7 @@ say:[
 
 const ALL_VOCAB = VOCAB.concat(VOCAB_PART2);
 
-/* ================= GRAMMAR (подробный разбор ошибок, без пометок Conditionals в названиях) ================= */
+/* ================= GRAMMAR ================= */
 const GRAMMAR_TEXTS = [
 {title:"1. Alex's School Day", html:`My name is Alex and I study at a secondary school. Every day I <input type="text" data-ans="get" data-alt="gets"> (1) (GET) up at seven o'clock. Yesterday I <input type="text" data-ans="failed" data-alt="fail"> (2) (FAIL) my Maths test because I <input type="text" data-ans="had not prepared" data-alt="hadn't prepared"> (3) (NOT / PREPARE) for it. Look! Our teacher <input type="text" data-ans="is writing" data-alt=""> (4) (WRITE) the timetable on the board. We <input type="text" data-ans="have already joined" data-alt=""> (5) (ALREADY / JOIN) the Drama club. Next week we <input type="text" data-ans="will have" data-alt=""> (6) (HAVE) a school concert. I hope I <input type="text" data-ans="will take" data-alt=""> (7) (TAKE) part in it.`, analysis:{
 "1":{frag:"Every day I ___ up at seven o'clock.",ans:"get",why:"Present Simple: регулярное, повторяющееся действие каждый день. Подлежащее I → форма get (без -s)."},
@@ -527,7 +529,6 @@ const WORDFORM_TESTS = [
 }}
 ];
 
-/* ================= WRITING (примеры 120–140 слов) ================= */
 const WRITING_LETTERS = [
 {title:"1. School Building", task:"You have received a letter from your English-speaking pen-friend Ben who writes:<br><br><i>...We have a new school building now. I like it very much. What is your school like? What subjects do you study? What do you do after school?...</i><br><br>Write him a letter and answer his 3 questions. Write 120–140 words.", keywords:[["school","big","modern","building"],["subject","maths","english","history"],["after","club","homework","walk"]], example:"Dear Ben,\nThanks for your letter. It was great to hear from you. I am glad you like your new school building.\nMy school is quite big and modern. It has three floors, a large gym and a good library. There are many classrooms with new computers. I study many subjects: Maths, Russian, English, History, Physics and PE. My favourite subjects are English and History because they are interesting and useful for my future.\nAfter school I usually go home, have lunch and do my homework. Sometimes I go to the Drama club or go for a walk with my friends. At weekends I often read books or play football.\nWrite back soon.\nBest wishes,\nAlex"},
 {title:"2. School Day", task:"You have received a letter from your English-speaking pen-friend Emma who writes:<br><br><i>...I usually have six lessons a day. It is quite tiring. How many lessons do you have a day? What is your favourite subject? What do you usually do after lessons?...</i><br><br>Write her a letter and answer her 3 questions. Write 120–140 words.", keywords:[["lesson","six","five","tiring"],["favourite","subject","english","maths"],["after","homework","club","walk"]], example:"Dear Emma,\nThanks for your letter. It was nice to hear from you. I understand you — six lessons a day is really tiring.\nI also have six lessons a day, and sometimes seven. My timetable is very busy. My favourite subject is English. I like it because I easily understand the rules and it comes naturally to me. I also enjoy Literature because I like reading books.\nAfter lessons I usually go home, have lunch and do my homework. It takes me about two hours. Sometimes I stay at school to rehearse in the Drama club. In the evening I go for a walk with my friends or play computer games.\nWrite back soon.\nBest wishes,\nAlex"},
@@ -554,7 +555,7 @@ const ASSISTANT_QUESTIONS = [
 ];
 
 /* ================= STATE & NAV ================= */
-let settings={name:"",email:"",focusLock:true,sound:true};
+let settings={name:"",focusLock:true,sound:true};
 let focusActive=false,focusViolations=0,currentScreen='menu',lastMp3Blob=null;
 let mediaRecorder,audioChunks=[],isRecording=false,currentRecTarget=null;
 let currentVocabTopic=0,currentVocabStage=0,currentAssistantQ=0;
@@ -654,7 +655,6 @@ function renderTranslate(c,sec){
   } render();
 }
 
-/* Say it aloud — без подсказок английского перевода */
 function renderSayAloud(c,sec){
   const items=sec.say; let idx=0;
   function render(){
@@ -686,8 +686,9 @@ function renderFinalTest(){
       const timeStr=Math.floor(finalTestSeconds/60)+':'+String(finalTestSeconds%60).padStart(2,'0');
       c.innerHTML=`<div class="final-score">Final Test complete!<br>Score: ${score}/${allQuestions.length}<br>Time: ${timeStr}</div>
         <div class="share-bar">
+          <button class="btn-check" onclick="sendFinalTestResults(${score},${allQuestions.length},'${timeStr}')">📤 Поделиться результатами</button>
+          <button class="share-btn" style="width:100%;" onclick="sendFinalTestResults(${score},${allQuestions.length},'${timeStr}',true)">📋 Скопировать результаты</button>
           <button class="share-btn" onclick="downloadTxt('finalTestAnswers','FinalTest')">📄 Download results</button>
-          <button class="share-btn" onclick="mailTo('Final Test','finalTestAnswers')">✉️ Send to teacher</button>
         </div>
         <div id="finalTestAnswers" style="display:none;">Score: ${score}/${allQuestions.length}\nTime: ${timeStr}</div>`;
       deactivateFocusLock();
@@ -777,12 +778,13 @@ function renderGrammarText(i){
     <h3>${g.title}</h3>
     <div class="exercise-box" id="grammarBox">${g.html}</div>
     <button class="btn-check" onclick="checkExerciseWithAnalysis('grammarBox',${i})">Check Answers</button>
+    <button class="btn-check" onclick="sendGrammarResults(${i})">📤 Поделиться результатами</button>
+    <button class="share-btn" style="margin-top:8px;width:100%;" onclick="sendGrammarResults(${i},true)">📋 Скопировать результаты</button>
     <div class="result-msg" id="grammarBoxResult"></div>
     <div id="grammarAnalysis"></div>
     <div class="share-bar">
       <button class="share-btn" onclick="copyResult('grammarBox')">📋 Copy</button>
       <button class="share-btn" onclick="downloadTxt('grammarBox','Grammar_${i+1}')">📄 .txt</button>
-      <button class="share-btn" onclick="mailTo('Grammar ${g.title}','grammarBox')">✉️ Send to teacher</button>
     </div>`;
 }
 
@@ -805,12 +807,13 @@ function renderWordformText(i){
     <h3>${g.title}</h3>
     <div class="exercise-box" id="wordformBox">${g.html}</div>
     <button class="btn-check" onclick="checkExerciseWithAnalysis('wordformBox',${i},'wordform')">Check Answers</button>
+    <button class="btn-check" onclick="sendWordformResults(${i})">📤 Поделиться результатами</button>
+    <button class="share-btn" style="margin-top:8px;width:100%;" onclick="sendWordformResults(${i},true)">📋 Скопировать результаты</button>
     <div class="result-msg" id="wordformBoxResult"></div>
     <div id="wordformAnalysis"></div>
     <div class="share-bar">
       <button class="share-btn" onclick="copyResult('wordformBox')">📋 Copy</button>
       <button class="share-btn" onclick="downloadTxt('wordformBox','WordFormation_${i+1}')">📄 .txt</button>
-      <button class="share-btn" onclick="mailTo('Word Formation ${g.title}','wordformBox')">✉️ Send to teacher</button>
     </div>`;
 }
 
@@ -846,7 +849,7 @@ function checkExerciseWithAnalysis(boxId,testIdx,type){
   if(analysisBox){if(errorsHtml)analysisBox.innerHTML=`<div class="error-analysis"><h4>📖 Подробный разбор ошибок</h4>${errorsHtml}</div>`;else analysisBox.innerHTML='';}
 }
 
-/* ================= WRITING (с OCR и подсветкой) ================= */
+/* ================= WRITING ================= */
 function renderWritingTabs(){
   const t=document.getElementById('writingTabs');t.innerHTML='';
   WRITING_LETTERS.forEach((l,i)=>{
@@ -880,12 +883,13 @@ function renderWritingLetter(i){
       <button class="btn-check" onclick="checkLetter()">✅ Check letter</button>
       <button class="share-btn" onclick="toggleLetterExample()">👀 Show example</button>
     </div>
+    <button class="btn-check" onclick="sendWritingResults()">📤 Поделиться результатами</button>
+    <button class="share-btn" style="margin-top:8px;width:100%;" onclick="sendWritingResults(true)">📋 Скопировать результаты</button>
     <div id="letterExampleBox" style="display:none;" class="example-box"></div>
     <div id="letterCheckResult"></div>
     <div class="share-bar">
       <button class="share-btn" onclick="copyLetter()">📋 Copy</button>
       <button class="share-btn" onclick="downloadLetter()">📄 .txt</button>
-      <button class="share-btn" onclick="mailLetter()">✉️ Send to teacher</button>
     </div>`;
 }
 function toggleLetterExample(){
@@ -952,13 +956,8 @@ function downloadLetter(){
   const blob=new Blob([getLetterText()],{type:'text/plain'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Letter.txt';a.click();
 }
-function mailLetter(){
-  const subj='Writing letter';
-  const body=getLetterText();
-  location.href='mailto:'+encodeURIComponent(settings.email||'')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
-}
 
-/* ================= MONOLOGUES (без helpers) ================= */
+/* ================= MONOLOGUES ================= */
 function renderMonologues(){
   const c=document.getElementById('monoContent');
   const m=MONOLOGUES[currentMonoIndex];
@@ -970,6 +969,8 @@ function renderMonologues(){
     <div id="monoExampleBox" style="display:none;" class="example-box"></div>
     <button class="rec-btn" id="recBtnMono" onclick="toggleRecording('mono')">🎙 Record monologue</button>
     <div class="processing" id="procMono">Converting...</div>
+    <button class="btn-check" onclick="sendMonologueResults()">📤 Поделиться результатами</button>
+    <button class="share-btn" style="margin-top:8px;width:100%;" onclick="sendMonologueResults(true)">📋 Скопировать результаты</button>
     <div class="share-bar">
       <button class="share-btn" onclick="downloadLastMp3('monologue')">💾 Save MP3</button>
     </div>`;
@@ -992,6 +993,8 @@ function renderAssistant(){
     <div id="assistantQText" style="display:none;" class="example-box">${q}</div>
     <button class="rec-btn" id="recBtnAssist" onclick="toggleRecording('assist')">🎙 Record answer</button>
     <div class="processing" id="procAssist">Converting...</div>
+    <button class="btn-check" onclick="sendAssistantResults()">📤 Поделиться результатами</button>
+    <button class="share-btn" style="margin-top:8px;width:100%;" onclick="sendAssistantResults(true)">📋 Скопировать результаты</button>
     <div class="card-nav">
       <button class="share-btn" onclick="if(currentAssistantQ>0){currentAssistantQ--;renderAssistant();}">← Prev</button>
       <button class="share-btn" onclick="if(currentAssistantQ<ASSISTANT_QUESTIONS.length-1){currentAssistantQ++;renderAssistant();}">Next question →</button>
@@ -999,6 +1002,142 @@ function renderAssistant(){
     <div class="share-bar"><button class="share-btn" onclick="downloadLastMp3('answer')">💾 Save MP3</button></div>
     <p class="instruction" style="text-align:center;margin-top:10px;">Ответьте на вопрос, запишите ответ, затем нажмите «Next question».</p>`;
   speak(q);
+}
+
+/* ================= ПОДЕЛИТЬСЯ РЕЗУЛЬТАТАМИ ================= */
+function buildReport(moduleName, summaryText){
+  const student = (settings.name && settings.name.trim()) ? settings.name.trim() : 'Ученик';
+  return `Результаты: ${moduleName}
+Ученик: ${student}
+Дата: ${new Date().toLocaleString('ru-RU')}
+
+${summaryText}
+
+---
+Отправлено из School Trainer.`;
+}
+
+async function shareReport(moduleName, summaryText, copyOnly){
+  const text = buildReport(moduleName, summaryText);
+  if(copyOnly){ copyReport(moduleName, summaryText); return; }
+  if(navigator.share){
+    try{
+      await navigator.share({title:`Результаты ${moduleName}`, text});
+      return;
+    }catch(e){
+      if(e && e.name==='AbortError') return;
+    }
+  }
+  try{
+    await navigator.clipboard.writeText(text);
+    alert('✅ Результаты скопированы. Вставьте их в мессенджер или письмо.');
+  }catch(_){
+    prompt('Скопируйте текст вручную (Ctrl+C):', text);
+  }
+}
+
+function copyReport(moduleName, summary){
+  const text = buildReport(moduleName, summary);
+  navigator.clipboard.writeText(text).then(
+    ()=>alert('✅ Результаты скопированы.'),
+    ()=>prompt('Скопируйте вручную (Ctrl+C):', text)
+  );
+}
+
+function sendVocabResults(copyOnly){
+  const sec = ALL_VOCAB[currentVocabTopic];
+  const stages = ['Flashcards','Match','Listen & Build','Fill gap','Translate','Say it aloud'];
+  const counts = [sec.words.length, sec.words.length*2, sec.build.length, sec.gaps.length, sec.translate.length, sec.say.length];
+  const summary =
+`Тема: ${sec.title}
+Этап: ${stages[currentVocabStage]}
+Заданий на этапе: ${counts[currentVocabStage]}
+Слов в теме: ${sec.words.length}`;
+  shareReport('Vocabulary', summary, copyOnly);
+}
+
+function sendFinalTestResults(score, total, timeStr, copyOnly){
+  const summary =
+`Правильных ответов: ${score}
+Всего вопросов: ${total}
+Процент: ${Math.round(score/total*100)}%
+Время: ${timeStr}`;
+  shareReport('Final Test', summary, copyOnly);
+}
+
+function sendMonologueResults(copyOnly){
+  const m = MONOLOGUES[currentMonoIndex];
+  const summary =
+`Вариант: ${m.title}
+Пункты плана:
+${m.points.map((p,i)=>`  ${i+1}. ${p}`).join('\n')}
+Аудио: записано (если ученик нажал Record). Файл можно приложить отдельно.`;
+  shareReport('Monologues', summary, copyOnly);
+}
+
+function sendAssistantResults(copyOnly){
+  const answered = currentAssistantQ + 1;
+  const summary =
+`Вопросов всего: ${ASSISTANT_QUESTIONS.length}
+Пройдено (текущий вопрос): ${answered}
+Текущий вопрос: ${ASSISTANT_QUESTIONS[currentAssistantQ]}`;
+  shareReport('Electronic Assistant', summary, copyOnly);
+}
+
+function sendWordformResults(idx, copyOnly){
+  const g = WORDFORM_TESTS[idx];
+  const box = document.getElementById('wordformBox');
+  const inputs = box ? box.querySelectorAll('input[type="text"]') : [];
+  let correct=0, total=inputs.length;
+  inputs.forEach(inp=>{
+    const ans=(inp.dataset.ans||'').toLowerCase().replace(/[.,!?;:]/g,'').trim();
+    const alt=(inp.dataset.alt||'').toLowerCase().replace(/[.,!?;:]/g,'').trim();
+    const val=(inp.value||'').toLowerCase().replace(/[.,!?;:]/g,'').trim();
+    if(val===ans||(alt&&val===alt))correct++;
+  });
+  const summary =
+`Тест: ${g.title}
+Правильных: ${correct}
+Всего пропусков: ${total}
+Процент: ${total?Math.round(correct/total*100):0}%`;
+  shareReport('Word Formation', summary, copyOnly);
+}
+
+function sendGrammarResults(idx, copyOnly){
+  const g = GRAMMAR_TEXTS[idx];
+  const box = document.getElementById('grammarBox');
+  const inputs = box ? box.querySelectorAll('input[type="text"]') : [];
+  let correct=0, total=inputs.length;
+  inputs.forEach(inp=>{
+    const ans=(inp.dataset.ans||'').toLowerCase().replace(/[.,!?;:]/g,'').trim();
+    const alt=(inp.dataset.alt||'').toLowerCase().replace(/[.,!?;:]/g,'').trim();
+    const val=(inp.value||'').toLowerCase().replace(/[.,!?;:]/g,'').trim();
+    if(val===ans||(alt&&val===alt))correct++;
+  });
+  const summary =
+`Текст: ${g.title}
+Правильных: ${correct}
+Всего пропусков: ${total}
+Процент: ${total?Math.round(correct/total*100):0}%`;
+  shareReport('Grammar', summary, copyOnly);
+}
+
+function sendWritingResults(copyOnly){
+  const l = WRITING_LETTERS[currentWritingIndex];
+  const raw = getLetterText().trim();
+  const words = raw.split(/\s+/).filter(Boolean).length;
+  const low = raw.toLowerCase();
+  const hasGreeting = /dear\s+\w+/.test(low);
+  const hasClosing = /best wishes|yours|sincerely/.test(low);
+  const summary =
+`Письмо: ${l.title}
+Слов: ${words} (норма 120–140)
+Приветствие: ${hasGreeting?'есть':'НЕТ'}
+Завершение: ${hasClosing?'есть':'НЕТ'}
+
+--- ТЕКСТ ПИСЬМА ---
+${raw || '(пусто)'}`;
+  shareReport('Writing', summary, copyOnly);
 }
 
 /* ================= SPEECH, MP3, FOCUS, SETTINGS ================= */
@@ -1058,13 +1197,11 @@ function deactivateFocusLock(){
 
 function loadSettings(){
   document.getElementById('studentName').value=settings.name;
-  document.getElementById('teacherEmail').value=settings.email;
   document.getElementById('focusLockToggle').checked=settings.focusLock;
   document.getElementById('soundToggle').checked=settings.sound;
 }
 function saveSettings(){
   settings.name=document.getElementById('studentName').value;
-  settings.email=document.getElementById('teacherEmail').value;
   settings.focusLock=document.getElementById('focusLockToggle').checked;
   settings.sound=document.getElementById('soundToggle').checked;
   alert('Settings saved.');
@@ -1076,11 +1213,6 @@ function downloadTxt(id,filename){
   let text=el.innerText||el.textContent||'';
   const blob=new Blob([text],{type:'text/plain'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename+'.txt';a.click();
-}
-function mailTo(subject,id){
-  const el=document.getElementById(id);if(!el)return;
-  const body=el.innerText||el.textContent||'';
-  location.href='mailto:'+encodeURIComponent(settings.email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
 }
 function copyResult(id){
   const el=document.getElementById(id);if(!el)return;
