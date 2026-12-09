@@ -137,7 +137,7 @@ h3{color:var(--primary);font-size:17px;margin-top:20px;}
   <h1 class="floating-title">School Trainer</h1>
   <div class="themes-grid">
     <button class="theme-btn" onclick="openSection('vocab')"><span class="icon">📚</span><span class="name">Vocabulary</span><span class="desc">6 stages with arrows navigation</span></button>
-    <button class="theme-btn" onclick="openSection('finaltest')"><span class="icon">🏁</span><span class="name">Final Test</span><span class="desc">All vocabulary · timer · Focus Lock</span></button>
+    <button class="theme-btn" onclick="openSection('finaltest')"><span class="icon">🏁</span><span class="name">Final Test</span><span class="desc">Random 30–40 questions · timer · Focus Lock</span></button>
     <button class="theme-btn" onclick="openSection('monologues')"><span class="icon">🎙</span><span class="name">Monologues</span><span class="desc">7 variants · Show example · MP3</span></button>
     <button class="theme-btn" onclick="openSection('assistant')"><span class="icon">🤖</span><span class="name">Electronic Assistant</span><span class="desc">20 audio questions · Show question · MP3</span></button>
     <button class="theme-btn" onclick="openSection('wordform')"><span class="icon">🔤</span><span class="name">Word Formation</span><span class="desc">6 connected tests · error analysis</span></button>
@@ -163,7 +163,7 @@ h3{color:var(--primary);font-size:17px;margin-top:20px;}
 <div id="screen-finaltest" class="screen">
   <div class="top-bar"><button class="back-btn" onclick="backToMenu()">← Back</button><button class="share-btn" onclick="openSection('settings')">⚙️</button></div>
   <h2>🏁 Final Test: All Vocabulary</h2>
-  <p class="instruction">All sentences from all topics. Timer. 🔒 Focus mode.</p>
+  <p class="instruction">Random 30–40 questions from all topics. Timer. 🔒 Focus mode.</p>
   <div id="finalTestContent"></div>
 </div>
 
@@ -665,21 +665,31 @@ function renderSayAloud(c,sec){
   } render();
 }
 
-/* ================= FINAL TEST ================= */
+/* ================= FINAL TEST (30–40 случайных заданий) ================= */
 function renderFinalTest(){
   const c=document.getElementById('finalTestContent');
-  const allQuestions=[];
+  const bank=[];
   ALL_VOCAB.forEach(sec=>{
-    sec.gaps.forEach(g=>allQuestions.push({type:'gap',data:g,topic:sec.title}));
-    sec.translate.forEach(t=>allQuestions.push({type:'translate',data:t,topic:sec.title}));
-    sec.build.forEach(b=>allQuestions.push({type:'build',data:b,topic:sec.title}));
+    sec.gaps.forEach(g=>bank.push({type:'gap',data:g,topic:sec.title}));
+    sec.translate.forEach(t=>bank.push({type:'translate',data:t,topic:sec.title}));
+    sec.build.forEach(b=>bank.push({type:'build',data:b,topic:sec.title}));
   });
-  allQuestions.sort(()=>Math.random()-.5);
+
+  // перемешиваем банк (Fisher–Yates)
+  for(let i=bank.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [bank[i],bank[j]]=[bank[j],bank[i]];
+  }
+
+  // сколько заданий взять: случайно 30–40 (но не больше, чем есть в банке)
+  const targetCount = Math.min(30 + Math.floor(Math.random()*11), bank.length);
+  const allQuestions = bank.slice(0, targetCount);
+
   let q=0,score=0;
   finalTestSeconds=0;
   if(finalTestTimer)clearInterval(finalTestTimer);
   finalTestTimer=setInterval(()=>{finalTestSeconds++;const el=document.getElementById('finalTimer');if(el)el.textContent='⏱ '+Math.floor(finalTestSeconds/60)+':'+String(finalTestSeconds%60).padStart(2,'0');},1000);
-  
+
   function render(){
     if(q>=allQuestions.length){
       clearInterval(finalTestTimer);
@@ -696,7 +706,7 @@ function renderFinalTest(){
     }
     const qu=allQuestions[q];
     const timerHtml=`<div class="timer-display" id="finalTimer">⏱ ${Math.floor(finalTestSeconds/60)}:${String(finalTestSeconds%60).padStart(2,'0')}</div>`;
-    
+
     if(qu.type==='gap'){
       const parts=qu.data.split('|');
       const withInput=parts[0].replace('___',`<input type="text" data-ans="${parts[1]}" style="width:220px;" id="finalInput">`);
