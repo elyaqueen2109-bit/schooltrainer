@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>School Trainer — OGE</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root{--bg:#09090b;--card:rgba(24,24,27,0.7);--primary:#8B5CF6;--primary-glow:rgba(139,92,246,0.5);--secondary:#06B6D4;--secondary-glow:rgba(6,182,212,0.5);--text:#F8FAFC;--text-light:#94A3B8;--danger:#F43F5E;--success:#10B981;--border:rgba(255,255,255,0.1);}
+*{box-sizing:border-box;}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);background-image:radial-gradient(circle at 15% 50%,rgba(139,92,246,0.15),transparent 25%),radial-gradient(circle at 85% 30%,rgba(6,182,212,0.15),transparent 25%);color:var(--text);margin:0;padding:20px;min-height:100vh;}
+.container{max-width:950px;margin:0 auto;background:var(--card);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:30px;padding:35px;box-shadow:0 20px 50px rgba(0,0,0,0.5);}
+.floating-title{font-family:'Orbitron',sans-serif;font-size:30px;font-weight:900;text-align:center;margin-bottom:25px;background:linear-gradient(to right,var(--secondary),var(--primary));-webkit-background-clip:text;color:transparent;animation:float 6s ease-in-out infinite;text-transform:uppercase;letter-spacing:2px;}
+@keyframes float{0%{transform:translateY(0);text-shadow:0 0 10px var(--primary-glow);}50%{transform:translateY(-8px);text-shadow:0 0 20px var(--primary-glow),0 0 30px var(--secondary-glow);}100%{transform:translateY(0);text-shadow:0 0 10px var(--primary-glow);}}
+.screen{display:none;animation:fadeIn .4s ease;}.screen.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:scale(.98);}to{opacity:1;transform:scale(1);}}
+.themes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;margin-top:20px;}
+.theme-btn{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:20px;padding:25px 20px;cursor:pointer;transition:all .4s cubic-bezier(.175,.885,.32,1.275);text-align:left;color:var(--text);font-family:'Space Grotesk',sans-serif;display:flex;flex-direction:column;gap:10px;}
+.theme-btn:hover{background:rgba(139,92,246,0.1);border-color:var(--primary);transform:translateY(-6px);box-shadow:0 15px 25px rgba(139,92,246,0.2);}
+.theme-btn .icon{font-size:32px;}.theme-btn .name{font-family:'Orbitron',sans-serif;font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:1px;}
+.theme-btn .desc{font-size:13px;color:var(--text-light);line-height:1.4;}
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+.back-btn{background:transparent;border:1px solid var(--border);color:var(--text-light);padding:10px 20px;border-radius:12px;cursor:pointer;font-family:'Orbitron',sans-serif;font-weight:700;transition:.2s;font-size:14px;}
+.back-btn:hover{color:var(--danger);border-color:var(--danger);}
+h2{color:var(--secondary);font-family:'Orbitron',sans-serif;font-size:22px;margin-top:0;}
+h3{color:var(--primary);font-size:17px;margin-top:20px;}
+.instruction{color:var(--text-light);font-size:14px;margin-bottom:15px;line-height:1.6;}
+.exercise-box{background:rgba(0,0,0,0.3);border-left:4px solid var(--primary);border-radius:12px;padding:18px;margin-top:15px;line-height:2;font-size:15px;}
+.exercise-box input[type="text"]{padding:6px 10px;border:2px solid rgba(255,255,255,0.2);border-radius:6px;font-size:14px;font-family:inherit;outline:none;width:220px;text-align:center;background:rgba(255,255,255,0.05);color:var(--text);margin:0 4px;transition:.2s;}
+.exercise-box input:focus{border-color:var(--primary);background:rgba(139,92,246,0.1);}
+.exercise-box input.correct{background:rgba(16,185,129,0.2)!important;border-color:var(--success)!important;color:#6EE7B7;}
+.exercise-box input.incorrect{background:rgba(244,63,94,0.2)!important;border-color:var(--danger)!important;color:#FCA5A5;}
+.btn-check{background:linear-gradient(135deg,var(--primary),var(--secondary));color:white;border:none;padding:12px 24px;border-radius:10px;font-family:'Orbitron',sans-serif;font-weight:700;font-size:14px;cursor:pointer;margin-top:12px;transition:.2s;width:100%;text-transform:uppercase;letter-spacing:1px;}
+.btn-check:hover{transform:translateY(-2px);box-shadow:0 10px 20px var(--primary-glow);}
+.result-msg{margin-top:12px;padding:10px;border-radius:8px;text-align:center;font-weight:600;font-size:14px;}
+.result-msg.ok{background:rgba(16,185,129,0.2);color:#6EE7B7;}
+.result-msg.bad{background:rgba(244,63,94,0.2);color:#FCA5A5;}
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px;border-bottom:1px solid var(--border);padding-bottom:10px;}
+.subtab-btn{background:transparent;border:1px solid var(--border);color:var(--text-light);padding:8px 14px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;transition:.2s;}
+.subtab-btn:hover{color:var(--primary);border-color:var(--primary);}
+.subtab-btn.active{background:rgba(139,92,246,0.2);color:var(--primary);border-color:var(--primary);}
+.stage-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.stage-btn{background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--text-light);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:.2s;}
+.stage-btn:hover{color:var(--secondary);border-color:var(--secondary);}
+.stage-btn.active{background:rgba(6,182,212,0.2);color:var(--secondary);border-color:var(--secondary);}
+.single-card{background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(6,182,212,0.1));border:2px solid var(--primary);border-radius:20px;padding:30px;text-align:center;margin:20px 0;animation:cardIn .5s ease;position:relative;}
+@keyframes cardIn{from{opacity:0;transform:translateY(20px) scale(0.95);}to{opacity:1;transform:translateY(0) scale(1);}}
+.single-card .card-content{font-size:20px;font-weight:700;line-height:1.5;margin:15px 0;min-height:60px;display:flex;align-items:center;justify-content:center;}
+.single-card .card-hint{font-size:13px;color:var(--text-light);margin-top:10px;}
+.single-card .card-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:15px;}
+.card-nav{display:flex;gap:10px;justify-content:center;margin-top:15px;}
+.fc-card{background:linear-gradient(135deg,var(--primary),#6D28D9);border-radius:16px;padding:35px 20px;text-align:center;cursor:pointer;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;font-weight:700;transition:all .4s;position:relative;animation:cardIn .5s ease;}
+.fc-card.flipped{background:linear-gradient(135deg,var(--secondary),#0891B2)!important;}
+.fc-card .hint{font-size:12px;color:rgba(255,255,255,0.7);font-weight:400;margin-top:10px;}
+.fc-card .listen-btn{position:absolute;top:10px;right:10px;background:rgba(255,255,255,0.2);border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:18px;transition:.2s;}
+.fc-card .listen-btn:hover{background:rgba(255,255,255,0.4);transform:scale(1.1);}
+.mcq-option{display:block;width:100%;text-align:left;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--text);padding:12px 16px;border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:15px;transition:.2s;}
+.mcq-option:hover{background:rgba(139,92,246,0.15);border-color:var(--primary);transform:translateX(5px);}
+.mcq-option.correct{background:rgba(16,185,129,0.25);border-color:var(--success);}
+.mcq-option.incorrect{background:rgba(244,63,94,0.25);border-color:var(--danger);}
+.mcq-option:nth-child(1){border-left:4px solid var(--primary);}
+.mcq-option:nth-child(2){border-left:4px solid var(--secondary);}
+.mcq-option:nth-child(3){border-left:4px solid #F43F5E;}
+.mcq-option:nth-child(4){border-left:4px solid #10B981;}
+.progress-bar{height:8px;background:rgba(255,255,255,0.1);border-radius:4px;margin:12px 0;overflow:hidden;}
+.progress-bar .fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));width:0%;transition:.3s;}
+.share-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px;padding-top:15px;border-top:1px solid var(--border);}
+.share-btn{background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:600;transition:.2s;}
+.share-btn:hover{background:rgba(139,92,246,0.2);border-color:var(--primary);}
+.rec-btn{background:transparent;color:var(--danger);border:2px solid var(--danger);padding:14px 28px;font-size:15px;border-radius:50px;cursor:pointer;font-family:'Orbitron',sans-serif;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;margin:15px auto;transition:.3s;}
+.rec-btn:hover:not(:disabled){background:rgba(244,63,94,0.1);}
+.rec-btn:disabled{opacity:.5;cursor:not-allowed;}
+.rec-btn.recording{background:var(--danger);color:white;animation:pulse-red 1.5s infinite;}
+@keyframes pulse-red{0%{box-shadow:0 0 0 0 rgba(244,63,94,.7);}70%{box-shadow:0 0 0 20px rgba(244,63,94,0);}100%{box-shadow:0 0 0 0 rgba(244,63,94,0);}}
+.processing{display:none;color:var(--secondary);font-weight:bold;margin-top:10px;text-align:center;font-size:13px;}
+.focus-badge{position:fixed;top:15px;right:15px;background:var(--danger);color:white;padding:8px 16px;border-radius:20px;font-size:13px;font-weight:700;z-index:9999;display:none;animation:pulse 1s infinite alternate;}
+@keyframes pulse{from{opacity:.7;}to{opacity:1;}}
+.settings-panel{background:rgba(0,0,0,0.5);border:1px solid var(--border);border-radius:16px;padding:25px;margin-top:20px;}
+.settings-panel label{display:block;margin-bottom:8px;color:var(--text-light);font-size:14px;}
+.settings-panel input[type="text"],.settings-panel input[type="email"]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);font-size:15px;margin-bottom:15px;}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;}
+.toggle{position:relative;display:inline-block;width:50px;height:26px;}
+.toggle input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.1);border-radius:26px;transition:.3s;}
+.slider:before{position:absolute;content:"";height:20px;width:20px;left:3px;bottom:3px;background:white;border-radius:50%;transition:.3s;}
+.toggle input:checked + .slider{background:var(--success);}
+.toggle input:checked + .slider:before{transform:translateX(24px);}
+.word-pool{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;justify-content:center;}
+.word-chip{background:rgba(139,92,246,0.2);border:1px solid var(--primary);color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px;transition:.2s;}
+.word-chip:hover{background:rgba(139,92,246,0.4);transform:scale(1.05);}
+.word-chip.used{opacity:.3;pointer-events:none;}
+.build-area{min-height:60px;background:rgba(0,0,0,0.3);border:2px dashed var(--border);border-radius:10px;padding:12px;margin:10px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;}
+.build-area .word-chip{background:rgba(6,182,212,0.2);border-color:var(--secondary);}
+.audio-q{background:rgba(6,182,212,0.1);border:1px solid var(--secondary);border-radius:12px;padding:20px;text-align:center;margin:15px 0;}
+.audio-q .q-num{font-family:'Orbitron',sans-serif;color:var(--secondary);font-size:13px;letter-spacing:2px;margin-bottom:10px;}
+.audio-q .play-btn{background:var(--secondary);color:#000;border:none;padding:12px 24px;border-radius:50px;cursor:pointer;font-weight:700;font-size:15px;margin:5px;}
+.audio-q .play-btn:hover{background:#22D3EE;}
+.example-box{background:rgba(16,185,129,0.1);border:1px solid var(--success);border-radius:12px;padding:18px;margin:15px 0;font-size:14px;line-height:1.7;color:#6EE7B7;animation:cardIn .4s ease;}
+.example-box b{color:var(--success);}
+.error-analysis{background:rgba(244,63,94,0.05);border:1px solid var(--danger);border-radius:12px;padding:15px;margin-top:15px;font-size:13px;line-height:1.6;}
+.error-analysis h4{color:var(--danger);margin:0 0 10px;font-size:14px;}
+.error-analysis .err-item{padding:10px 0;border-bottom:1px solid rgba(244,63,94,0.1);}
+.error-analysis .err-item:last-child{border-bottom:none;}
+.error-analysis .err-num{color:var(--danger);font-weight:700;}
+.error-analysis .err-ans{color:var(--success);font-weight:600;}
+.error-analysis .err-frag{color:var(--secondary);font-style:italic;}
+.error-analysis .err-why{color:var(--text-light);display:block;margin-top:4px;}
+.spell-error{background:rgba(244,63,94,0.3);text-decoration:underline wavy var(--danger);cursor:pointer;}
+.punct-error{background:rgba(245,158,11,0.3);text-decoration:underline wavy #F59E0B;cursor:pointer;}
+.grammar-error{background:rgba(234,179,8,0.3);text-decoration:underline wavy #EAB308;cursor:pointer;}
+.repeat-warning{background:rgba(59,130,246,0.3);text-decoration:underline wavy #3B82F6;cursor:pointer;}
+.photo-upload{background:rgba(255,255,255,0.03);border:2px dashed var(--border);border-radius:12px;padding:20px;text-align:center;margin:15px 0;cursor:pointer;transition:.2s;}
+.photo-upload:hover{border-color:var(--primary);background:rgba(139,92,246,0.05);}
+.photo-preview{max-width:100%;max-height:300px;border-radius:10px;margin-top:10px;display:none;}
+.ocr-status{color:var(--secondary);font-size:13px;margin-top:10px;text-align:center;}
+.final-score{background:rgba(139,92,246,0.15);border:1px solid var(--primary);border-radius:12px;padding:20px;text-align:center;margin:15px 0;font-size:16px;font-weight:600;}
+.timer-display{font-family:'Orbitron',sans-serif;font-size:18px;color:var(--secondary);text-align:center;margin:10px 0;}
+.check-results{background:rgba(0,0,0,0.3);border-radius:12px;padding:15px;margin-top:15px;font-size:13px;line-height:1.8;}
+.check-results .ok{color:var(--success);}
+.check-results .bad{color:var(--danger);}
+.check-results .warn{color:#F59E0B;}
+.fm-input{background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:15px;width:100%;margin-top:10px;}
+.fm-mic-btn{background:rgba(6,182,212,0.15);border:2px solid var(--secondary);color:var(--secondary);padding:12px;border-radius:50px;cursor:pointer;font-size:14px;font-weight:700;width:100%;margin-top:10px;transition:.2s;}
+.fm-mic-btn:hover{background:rgba(6,182,212,0.3);}
+.fm-mic-btn.listening{background:var(--danger);border-color:var(--danger);color:white;animation:pulse-red 1.5s infinite;}
+.letter-editor{width:100%;min-height:180px;padding:15px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);font-size:15px;font-family:inherit;line-height:1.6;}
+@media(max-width:600px){.container{padding:18px;}.floating-title{font-size:22px;}.themes-grid{grid-template-columns:1fr;}.fc-card{font-size:16px;}}
+</style>
+</head>
+<body>
+<div class="focus-badge" id="focusBadge">🔒 Focus mode — do not switch windows!</div>
+<div class="container">
+
+<div id="screen-menu" class="screen active">
+  <h1 class="floating-title">School Trainer</h1>
+  <div class="themes-grid">
+    <button class="theme-btn" onclick="openSection('vocab')"><span class="icon">📚</span><span class="name">Vocabulary</span><span class="desc">6 stages with arrows navigation</span></button>
+    <button class="theme-btn" onclick="openSection('finaltest')"><span class="icon">🏁</span><span class="name">Final Test</span><span class="desc">All vocabulary · timer · Focus Lock</span></button>
+    <button class="theme-btn" onclick="openSection('monologues')"><span class="icon">🎙</span><span class="name">Monologues</span><span class="desc">7 variants · Show example · MP3</span></button>
+    <button class="theme-btn" onclick="openSection('assistant')"><span class="icon">🤖</span><span class="name">Electronic Assistant</span><span class="desc">20 audio questions · Show question · MP3</span></button>
+    <button class="theme-btn" onclick="openSection('wordform')"><span class="icon">🔤</span><span class="name">Word Formation</span><span class="desc">6 connected tests · error analysis</span></button>
+    <button class="theme-btn" onclick="openSection('grammar')"><span class="icon">📝</span><span class="name">Grammar</span><span class="desc">10 connected OGE texts · detailed error analysis</span></button>
+    <button class="theme-btn" onclick="openSection('writing')"><span class="icon">✉️</span><span class="name">Writing</span><span class="desc">8 letters · OCR · autocheck</span></button>
+  </div>
+  <div style="text-align:center;margin-top:25px;"><button class="share-btn" onclick="openSection('settings')">⚙️ Settings</button></div>
+</div>
+
+<div id="screen-vocab" class="screen">
+  <div class="top-bar"><button class="back-btn" onclick="backToMenu()">← Back</button><button class="share-btn" onclick="openSection('settings')">⚙️</button></div>
+  <h2>📚 Vocabulary: School</h2>
+  <p class="instruction">Use arrows or buttons to navigate. <b>Stages:</b> Learn → Match → Listen & Build → Fill gap → Translate → Say it aloud.</p>
+  <div class="subtabs" id="vocabSubtabs"></div>
+  <div class="stage-tabs" id="vocabStageTabs"></div>
+  <div id="vocabStageContent"></div>
+</div>
+
+<div id="screen-finaltest" class="screen">
+  <div class="top-bar"><button class="back-btn" onclick="backToMenu()">← Back</button><button class="share-btn" onclick="openSection('settings')">⚙️</button></div>
+  <h2>🏁 Final Test: All Vocabulary</h2>
+  <p class="instruction">All sentences from all topics. Timer. 🔒 Focus mode.</p>
+  <div id="finalTestContent"></div>
+</div>
+
+<div id="screen-monologues" class="screen">
+  <div class="top-bar"><button class="back-btn" onclick="backToMenu()">← Back</button><button class="share-btn" onclick="openSection('settings')">⚙️</button></div>
+  <h2>🎙 Monologues: School</h2>
+  <p class="instruction">Read the task and points. Record your monologue (MP3).</p>
+  <div id="monoContent"></div>
+</div>
+
+<div id="screen-assistant" class="screen">
+  <div class="top-bar"><button class="back-btn" onclick="backToMenu()">← Back</button><button class="share-btn" onclick="openSection('settings')">⚙️</button></div>
+  <h2>🤖 Electronic Assistant</h2>
+  <p class="instruction">Listen to each question. Answer aloud. Record your answer. Use Show question if needed. Questions go one after another — no tabs.</p>
+  <div id="assistantContent"></div>
+</div>
+
+<div id="screen-wordform" class="screen">
+  <div class="top-bar"><button class="back-btn" onclick="backToMenu()">← Back</button><button class="share-btn" onclick="openSection('settings')">⚙️</button></div>
+  <h2>🔤 Word Formation</h2>
+  <p class="instruction">Choose a test. Form new words from the words in brackets.</p>
+  <div class="subtabs" id="wordformTabs"></div>
+  <div id="wordformContent"></div>
+</div>
+
+<div id="screen-grammar" class="screen">
+  <div class="top-bar"><button class="back-btn" onclick="backToMenu()">← Back</button><button class="share-btn" onclick="openSection('settings')">⚙️</button></div>
+  <h2>📝 Grammar: School</h2>
+  <p class="instruction">Choose a text. Connected OGE-style texts. Detailed error analysis after checking.</p>
+  <div class="subtabs" id="grammarTabs"></div>
+  <div id="grammarContent"></div>
+</div>
+
+<div id="screen-writing" class="screen">
+  <div class="top-bar"><button class="back-btn" onclick="backToMenu()">← Back</button><button class="share-btn" onclick="openSection('settings')">⚙️</button></div>
+  <h2>✉️ Writing: Letters about School</h2>
+  <p class="instruction">Choose a letter. Write 120–140 words. Upload a photo for OCR — the text will be inserted and checked.</p>
+  <div class="subtabs" id="writingTabs"></div>
+  <div id="writingContent"></div>
+</div>
+
+<div id="screen-settings" class="screen">
+  <div class="top-bar"><button class="back-btn" onclick="backToMenu()">← Back</button></div>
+  <h2>⚙️ Settings</h2>
+  <div class="settings-panel">
+    <label>Student name (for files)</label>
+    <input type="text" id="studentName" placeholder="Ivan Ivanov">
+    <label>Teacher email</label>
+    <input type="email" id="teacherEmail" placeholder="teacher@school.ru">
+    <div class="toggle-row"><span>🔒 Focus Lock (Final Test only)</span><label class="toggle"><input type="checkbox" id="focusLockToggle" checked><span class="slider"></span></label></div>
+    <div class="toggle-row"><span>🔊 Sound (SpeechSynthesis)</span><label class="toggle"><input type="checkbox" id="soundToggle" checked><span class="slider"></span></label></div>
+    <button class="btn-check" onclick="saveSettings()">Save</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ================= DATA ================= */
+const VOCAB = [
+{title:"Subjects & Studies", color:"#8B5CF6", words:[
+["School subjects","школьные предметы"],["Academic results","успеваемость"],["To improve results","улучшить оценки"],
+["To get good marks","получать хорошие оценки"],["Main subjects","основные предметы"],["Optional courses","факультативы"],
+["Timetable","расписание"],["To take exams","сдавать экзамены"],["To pass an exam","сдать экзамен"],["To fail an exam","завалить экзамен"],
+["Social Studies","обществознание"],["Literature","литература"],
+["It takes me two hours to do my homework","у меня уходит два часа на домашнюю работу"]],
+gaps:["I am good at English and ___.|Social Studies","I usually have six or seven ___ a day.|lessons","I want to ___ my results.|improve","If you don't study, you will ___.|fail the exam","Look at the ___ to see what lesson is next.|timetable","My favourite ___ is Literature.|subject","I need to ___ for my exams.|prepare","We have many ___ at school.|subjects","My main ___ are Maths and Russian.|subjects","I get good ___ in English.|marks","I want to ___ my academic results.|improve","We have ___ courses in our school.|optional","I study ___ at school.|Social Studies","I like reading ___ books.|Literature","I don't want to ___ the exam.|fail"],
+translate:["Я получаю хорошие оценки по английскому.|I get good marks in English","Я не хочу завалить экзамен.|I don't want to fail the exam","Мне нужно улучшить успеваемость.|I need to improve my academic results","У меня уходит два часа на домашнюю работу.|It takes me two hours to do my homework","Мои основные предметы — математика и русский.|My main subjects are Maths and Russian","Я хорошо разбираюсь в английском и обществознании.|I am good at English and Social Studies","Я хожу в школу пять дней в неделю.|I go to school five days a week","Мой любимый предмет — литература.|My favourite subject is Literature","У нас есть факультативные курсы.|We have optional courses","Я готовлюсь к экзаменам.|I am preparing for my exams","Я хочу улучшить свои результаты.|I want to improve my results","У меня шесть или семь уроков в день.|I usually have six or seven lessons a day","Я сдаю экзамены в этом году.|I take exams this year","Я не хочу завалить экзамен.|I don't want to fail the exam","Мне нужно больше практиковаться.|I need to do more practice"],
+build:["I go to school five days a week","I am good at English and Social Studies","It takes me two hours to do my homework","I want to improve my results","I usually have six or seven lessons a day","My favourite subject is Literature","I get good marks in English","My main subjects are Maths and Russian"],
+say:[
+["Я хожу в школу пять дней в неделю.","I go to school five days a week"],
+["Я хорошо разбираюсь в английском и обществознании.","I am good at English and Social Studies"],
+["У меня уходит два часа на домашнюю работу.","It takes me two hours to do my homework"],
+["Я хочу улучшить свои результаты.","I want to improve my results"],
+["Обычно у меня шесть или семь уроков в день.","I usually have six or seven lessons a day"],
+["Мой любимый предмет — литература.","My favourite subject is Literature"],
+["Я получаю хорошие оценки по английскому.","I get good marks in English"],
+["Мои основные предметы — математика и русский.","My main subjects are Maths and Russian"],
+["У нас есть факультативные курсы.","We have optional courses"],
+["Я готовлюсь к экзаменам.","I am preparing for my exams"],
+["Я не хочу завалить экзамен.","I don't want to fail the exam"],
+["Я сдаю экзамены в этом году.","I take exams this year"],
+["Мне нужно больше практиковаться.","I need to do more practice"],
+["Я хочу сдать экзамен хорошо.","I want to pass the exam well"],
+["Посмотри на расписание.","Look at the timetable"]
+]}
+];
+
+const VOCAB_PART2 = [
+{title:"Argumentation", color:"#06B6D4", words:[
+["I have a good memory","у меня хорошая память"],["I easily understand the rules","я легко понимаю правила"],
+["I am good at solving problems","я хорошо решаю задачи"],["It comes naturally to me","мне это дается легко"],
+["I do a lot of practice","я много практикуюсь"],["I find it hard to understand the rules","мне трудно понимать правила"],
+["There are too many formulas to remember","слишком много формул"],["I often make silly mistakes","я часто делаю глупые ошибки"],
+["Mistakes in calculations","ошибки в расчётах"],["The teacher goes too fast","учитель объясняет слишком быстро"]],
+gaps:["I find Physics the most difficult because there are too many ___.|formulas to remember","I often make silly ___.|mistakes","I like Maths because ___.|I easily understand the rules","But ___ in Physics.|I find it hard to understand the rules","I don't like this subject because ___.|there are too many formulas to remember","I need to study more because ___.|I often make silly mistakes","I have a good ___.|memory","I do a lot of ___.|practice","I am good at ___ problems.|solving","It comes ___ to me.|naturally","The teacher goes too ___.|fast","I don't like this subject because ___.|there are too many formulas to remember","I am good at solving ___.|problems","I have a good memory and I easily understand the ___.|rules","I need to study more because I often make silly ___.|mistakes"],
+translate:["Я хорошо решаю задачи.|I am good at solving problems","Мне это дается легко.|It comes naturally to me","Я много практикуюсь.|I do a lot of practice","Мне трудно понимать правила.|I find it hard to understand the rules","Я часто делаю глупые ошибки в расчетах.|I often make silly mistakes in calculations","У меня хорошая память.|I have a good memory","Я легко понимаю правила.|I easily understand the rules","Слишком много формул, чтобы запомнить.|There are too many formulas to remember","Учитель объясняет слишком быстро.|The teacher goes too fast","Я не люблю этот предмет, потому что слишком много формул.|I don't like this subject because there are too many formulas to remember","Мне нужно больше заниматься, потому что я часто делаю глупые ошибки.|I need to study more because I often make silly mistakes","Я хорошо решаю задачи по математике.|I am good at solving Maths problems","Мне это дается легко.|It comes naturally to me","Я много практикуюсь каждый день.|I do a lot of practice every day","Мне трудно понимать правила по физике.|I find it hard to understand the rules in Physics"],
+build:["I have a good memory and I easily understand the rules","Physics is difficult because there are too many formulas","I am good at solving problems","I find it hard to understand the rules","The teacher goes too fast","I do a lot of practice","I often make silly mistakes","It comes naturally to me"],
+say:[
+["У меня хорошая память.","I have a good memory"],
+["Я легко понимаю правила.","I easily understand the rules"],
+["Я хорошо решаю задачи.","I am good at solving problems"],
+["Мне это дается легко.","It comes naturally to me"],
+["Я часто делаю глупые ошибки в расчетах.","I often make silly mistakes in calculations"],
+["Я много практикуюсь.","I do a lot of practice"],
+["Мне трудно понимать правила.","I find it hard to understand the rules"],
+["Слишком много формул, чтобы запомнить.","There are too many formulas to remember"],
+["Учитель объясняет слишком быстро.","The teacher goes too fast"],
+["Я хорошо решаю задачи по математике.","I am good at solving Maths problems"],
+["Я не люблю этот предмет.","I don't like this subject"],
+["Мне нужно больше заниматься.","I need to study more"],
+["У меня хорошая память.","I have a good memory"],
+["Я легко понимаю правила.","I easily understand the rules"],
+["Я делаю много практики.","I do a lot of practice"]
+]},
+{title:"Clubs & Activities", color:"#F43F5E", words:[
+["After-school activities","внеурочная деятельность"],["To join a club","записаться в кружок"],["Drama club","театральный кружок"],
+["Chess club","шахматный клуб"],["Art club","кружок рисования"],["To take part in a competition","принимать участие в соревновании"],
+["To give a performance","выступать"],["To rehearse","репетировать"],["To be on stage","быть на сцене"]],
+gaps:["We have many ___ in our school.|after-school activities","I want ___, for example, the ___.|to join a club|chess club","Next month we will ___.|take part in a competition","I love acting, so I go to the ___.|drama club","We ___ every Tuesday to prepare for the show.|rehearse","I want to join the ___ club.|Chess","We give ___ at school events.|performances","I like to be on ___.|stage","Our school offers many ___.|after-school activities","I go to the ___ club because I like acting.|Drama","We take part in ___.|competitions","I want to ___ a club.|join","We ___ after lessons.|rehearse","I like to ___ on stage.|be","We have a great Art ___.|club"],
+translate:["Я записался в театральный кружок.|I joined the Drama club","Я хочу быть на сцене.|I want to be on stage","Мы репетируем после уроков.|We rehearse after lessons","Мы принимаем участие в соревнованиях.|We take part in competitions","Внеурочная деятельность интересная.|After-school activities are interesting","Я хочу записаться в шахматный клуб.|I want to join the Chess club","Я люблю быть на сцене.|I like to be on stage","У нас много внеурочных занятий.|We have many after-school activities","Я хожу в театральный кружок.|I go to the Drama club","Мы выступаем на школьных мероприятиях.|We give performances at school events","Я хочу записаться в художественный кружок.|I want to join the Art club","Мы репетируем каждый вторник.|We rehearse every Tuesday","Я принимаю участие в соревновании.|I take part in a competition","Это интересная внеурочная деятельность.|It is interesting after-school activity","Я хочу быть на сцене.|I want to be on stage"],
+build:["I go to the Drama club because I like to be on stage","We rehearse after lessons","We take part in competitions","I want to join the Chess club","We give performances at school events","After-school activities are interesting","I like to be on stage","We rehearse every Tuesday"],
+say:[
+["Я хочу записаться в шахматный клуб.","I want to join the Chess club"],
+["Я люблю быть на сцене.","I like to be on stage"],
+["Мы репетируем после уроков.","We rehearse after lessons"],
+["Мы принимаем участие в соревнованиях.","We take part in competitions"],
+["Внеурочная деятельность интересная.","After-school activities are interesting"],
+["Я записался в театральный кружок.","I joined the Drama club"],
+["Я хочу быть на сцене.","I want to be on stage"],
+["У нас много внеурочных занятий.","We have many after-school activities"],
+["Я хожу в театральный кружок.","I go to the Drama club"],
+["Мы выступаем на школьных мероприятиях.","We give performances at school events"],
+["Я хочу записаться в художественный кружок.","I want to join the Art club"],
+["Мы репетируем каждый вторник.","We rehearse every Tuesday"],
+["Я принимаю участие в соревновании.","I take part in a competition"],
+["Это интересная внеурочная деятельность.","It is interesting after-school activity"],
+["Я люблю выступать.","I like to perform"]
+]},
+{title:"Sports Facilities", color:"#10B981", words:[
+["Sports facilities","спортивные сооружения"],["Gym","спортзал"],["Football pitch","футбольное поле"],
+["Basketball court","баскетбольная площадка"],["Swimming pool","бассейн"],["Stadium","стадион"],
+["Tennis court","теннисный корт"],["To work out","тренироваться"],["To keep fit","поддерживать форму"],
+["PE lessons","уроки физкультуры"],["To have PE lessons","иметь уроки физкультуры"],["To do sports at PE lessons","заниматься спортом на физкультуре"]],
+gaps:["I love our school ___.|sports facilities","We have a large ___ and a new ___.|gym|football pitch","Sometimes we go to the ___ to ___.|stadium|work out","We play basketball on the ___.|basketball court","Doing sports helps me ___.|keep fit","We have PE ___ twice a week.|lessons","We don't have a swimming ___.|pool","I work out to keep ___.|fit","There is a big ___ in our school.|gym","We play football on the football ___.|pitch","I play tennis on the tennis ___.|court","We have great sports ___.|facilities","I do sports at PE ___.|lessons","Doing sports helps me keep ___.|fit","There is a modern football ___.|pitch"],
+translate:["У нас отличные спортивные сооружения.|We have great sports facilities","У нас есть большой спортзал.|There is a big gym","У нас нет бассейна.|We don't have a swimming pool","Я тренируюсь, чтобы поддерживать форму.|I work out to keep fit","Спорт помогает мне поддерживать форму.|Doing sports helps me keep fit","У нас есть футбольное поле и баскетбольная площадка.|We have a football pitch and a basketball court","Я играю в баскетбол на баскетбольной площадке.|I play basketball on the basketball court","Иногда мы ходим на стадион.|Sometimes we go to the stadium","У нас есть уроки физкультуры два раза в неделю.|We have PE lessons twice a week","Я занимаюсь спортом на физкультуре.|I do sports at PE lessons","У нас есть теннисный корт.|We have a tennis court","Спорт помогает мне поддерживать форму.|Doing sports helps me keep fit","Я тренируюсь, чтобы поддерживать форму.|I work out to keep fit","У нас большое футбольное поле.|We have a big football pitch","У нас нет бассейна, но есть спортзал.|We don't have a swimming pool but we have a gym"],
+build:["We have great sports facilities in our school","There is a big gym and a modern football pitch","We don't have a swimming pool","I work out to keep fit","I play basketball on the basketball court","We have PE lessons twice a week","I do sports at PE lessons","Doing sports helps me keep fit"],
+say:[
+["У нас в школе отличные спортивные сооружения.","We have great sports facilities in our school"],
+["У нас есть большой спортзал и современное футбольное поле.","There is a big gym and a modern football pitch"],
+["У нас нет бассейна.","We don't have a swimming pool"],
+["Я тренируюсь, чтобы поддерживать форму.","I work out to keep fit"],
+["Я играю в баскетбол на баскетбольной площадке.","I play basketball on the basketball court"],
+["У нас есть футбольное поле и баскетбольная площадка.","We have a football pitch and a basketball court"],
+["Иногда мы ходим на стадион.","Sometimes we go to the stadium"],
+["У нас есть уроки физкультуры два раза в неделю.","We have PE lessons twice a week"],
+["Я занимаюсь спортом на физкультуре.","I do sports at PE lessons"],
+["У нас есть теннисный корт.","We have a tennis court"],
+["Спорт помогает мне поддерживать форму.","Doing sports helps me keep fit"],
+["Я тренируюсь, чтобы поддерживать форму.","I work out to keep fit"],
+["У нас большое футбольное поле.","We have a big football pitch"],
+["У нас нет бассейна, но есть спортзал.","We don't have a swimming pool but we have a gym"],
+["Я люблю уроки физкультуры.","I love PE lessons"]
+]},
+{title:"Rules & Punishments", color:"#F59E0B", words:[
+["School uniform","школьная форма"],["To wear a uniform","носить форму"],["To follow school rules","соблюдать школьные правила"],
+["To break the rules","нарушать правила"],["To be late for classes","опаздывать на уроки"],["To punish somebody","наказывать кого-то"],
+["To stay after lessons","оставаться после уроков"],["To do extra tasks","выполнять дополнительные задания"],
+["To write a note to parents","написать записку родителям"],["To clean the classroom","убирать класс"],
+["Detention","оставление после уроков"],["To get a detention","получить наказание"],["To be in detention","быть наказанным"],
+["Necessary","необходимый"],["To feel equal","чувствовать себя равным"],["To look neat and smart","выглядеть опрятным и умным"]],
+gaps:["All students must ___ and wear a ___.|follow school rules|school uniform","You must not ___.|be late for classes","If you ___, teachers will ___ you.|break the rules|punish","As a punishment, students often ___ and ___.|stay after lessons|do extra tasks","A school uniform is ___ because it helps students feel ___.|necessary|equal","Students must ___ school rules.|follow","Teachers can ___ you if you break the rules.|punish","Students stay after ___ and do extra tasks.|lessons","We have to wear a school ___.|uniform","The uniform helps students feel ___.|equal","If you break the rules teachers will ___ you.|punish","Students often do ___ tasks as a punishment.|extra","I must follow the school ___.|rules","You must not be late for ___.|classes","A school uniform is ___.|necessary"],
+translate:["Мы должны носить школьную форму.|We have to wear a school uniform","Мы должны соблюдать школьные правила.|We must follow school rules","Нельзя опаздывать на уроки.|Students must not be late for classes","Учителя накажут тебя.|Teachers will punish you","Форма помогает ученикам чувствовать себя равными.|The uniform helps students feel equal","Ученики остаются после уроков и выполняют дополнительные задания.|Students stay after lessons and do extra tasks","У нас строгие правила в школе.|We have strict rules at school","Ты не должен опаздывать на уроки.|You must not be late for classes","Форма необходима.|A school uniform is necessary","Учителя могут наказать тебя.|Teachers can punish you","Ученики часто получают наказание.|Students often get a detention","Мы должны соблюдать школьные правила.|We must follow school rules","Нельзя нарушать правила.|You must not break the rules","Я должен соблюдать правила.|I must follow the rules","Ученики должны быть вежливыми.|Students must be polite"],
+build:["We have to wear a school uniform","We must follow school rules","If you break the rules teachers will punish you","Students stay after lessons and do extra tasks","A school uniform is necessary","Students must follow school rules","I must follow the school rules","You must not be late for classes"],
+say:[
+["Мы должны носить школьную форму.","We have to wear a school uniform"],
+["Мы должны соблюдать школьные правила.","We must follow school rules"],
+["Если ты нарушишь правила, учителя накажут тебя.","If you break the rules teachers will punish you"],
+["Ученики остаются после уроков и выполняют дополнительные задания.","Students stay after lessons and do extra tasks"],
+["Форма помогает ученикам чувствовать себя равными.","The uniform helps students feel equal"],
+["У нас строгие правила в школе.","We have strict rules at school"],
+["Ты не должен опаздывать на уроки.","You must not be late for classes"],
+["Форма необходима.","A school uniform is necessary"],
+["Учителя могут наказать тебя.","Teachers can punish you"],
+["Ученики часто получают наказание.","Students often get a detention"],
+["Мы должны соблюдать школьные правила.","We must follow school rules"],
+["Нельзя нарушать правила.","You must not break the rules"],
+["Я должен соблюдать правила.","I must follow the rules"],
+["Ученики должны быть вежливыми.","Students must be polite"],
+["У нас есть школьная форма.","We have a school uniform"]
+]},
+{title:"Trips & Events", color:"#3B82F6", words:[
+["Class trip","экскурсия с классом"],["To go on a trip","отправиться в поездку"],["To visit a museum","посетить музей"],
+["School events","школьные мероприятия"],["To celebrate","праздновать"],["School concert","школьный концерт"],
+["To take photos","делать фотографии"],["To have a good time","хорошо провести время"],
+["School holidays","школьные каникулы"],["Summer / winter holidays","летние / зимние каникулы"],["To have holidays","иметь каникулы"],["To make holidays longer","сделать каникулы длиннее"],
+["Charity fair","благотворительная ярмарка"],["Handmade things","вещи ручной работы"],["People in need","нуждающиеся люди"],
+["Talent show","шоу талантов"],["Eco day / Green day","экологический день"],["To plant trees","сажать деревья"],
+["To recite poems","читать стихи"],["To act in short plays","играть в коротких пьесах"],["To feel more confident","чувствовать себя более уверенно"]],
+gaps:["Next week we will ___ with our class.|go on a trip","Our teacher said it will be an interesting ___.|class trip","We also have a ___ to ___ the end of the term.|school concert|celebrate","During the trip, we want to ___.|visit a museum","We usually ___ and ___.|take photos|have a good time","I would organise a ___ where students can sell ___ things.|charity fair|handmade","We often go on a ___ with our class.|trip","We visit ___ in different cities.|museums","We ___ New Year at school.|celebrate","We have a big school ___.|concert","We take ___ during the trip.|photos","We have a good ___ at school events.|time","I would organise a charity ___.|fair","Students can sell handmade ___.|things","We want to ___ a museum.|visit"],
+translate:["Мы часто отправляемся в поездку.|We often go on a trip","Мы посещаем музеи.|We visit museums","Мы празднуем Новый год.|We celebrate New Year","У нас большой школьный концерт.|We have a big school concert","Мы делаем фотографии и хорошо проводим время.|We take photos and have a good time","Мы часто отправляемся в поездку с классом.|We often go on a trip with our class","Мы посещаем музеи в разных городах.|We visit museums in different cities","Мы празднуем Новый год в школе.|We celebrate New Year at school","У нас большой школьный концерт.|We have a big school concert","Мы делаем фотографии во время поездки.|We take photos during the trip","Мы хорошо проводим время на школьных мероприятиях.|We have a good time at school events","Я бы организовал благотворительную ярмарку.|I would organise a charity fair","Студенты могут продавать вещи ручной работы.|Students can sell handmade things","Мы хотим посетить музей.|We want to visit a museum","Я люблю школьные каникулы.|I love school holidays"],
+build:["We often go on a trip with our class","We have a class excursion to museums","We celebrate New Year at school","We have a big school concert","We take photos and have a good time","We visit museums in different cities","We have a good time at school events","I would organise a charity fair"],
+say:[
+["Мы часто отправляемся в поездку с классом.","We often go on a trip with our class"],
+["Мы празднуем Новый год в школе.","We celebrate New Year at school"],
+["У нас большой школьный концерт.","We have a big school concert"],
+["Мы делаем фотографии и хорошо проводим время.","We take photos and have a good time"],
+["Я бы организовал благотворительную ярмарку.","I would organise a charity fair"],
+["Мы часто отправляемся в поездку.","We often go on a trip"],
+["Мы посещаем музеи.","We visit museums"],
+["Мы празднуем Новый год.","We celebrate New Year"],
+["Мы посещаем музеи в разных городах.","We visit museums in different cities"],
+["Мы делаем фотографии во время поездки.","We take photos during the trip"],
+["Мы хорошо проводим время на школьных мероприятиях.","We have a good time at school events"],
+["Студенты могут продавать вещи ручной работы.","Students can sell handmade things"],
+["Мы хотим посетить музей.","We want to visit a museum"],
+["Я люблю школьные каникулы.","I love school holidays"],
+["Мы часто ходим в походы.","We often go on trips"]
+]}
+];
+
+const ALL_VOCAB = VOCAB.concat(VOCAB_PART2);
+
+/* ================= GRAMMAR (подробный разбор ошибок, без пометок Conditionals в названиях) ================= */
+const GRAMMAR_TEXTS = [
+{title:"1. Alex's School Day", html:`My name is Alex and I study at a secondary school. Every day I <input type="text" data-ans="get" data-alt="gets"> (1) (GET) up at seven o'clock. Yesterday I <input type="text" data-ans="failed" data-alt="fail"> (2) (FAIL) my Maths test because I <input type="text" data-ans="had not prepared" data-alt="hadn't prepared"> (3) (NOT / PREPARE) for it. Look! Our teacher <input type="text" data-ans="is writing" data-alt=""> (4) (WRITE) the timetable on the board. We <input type="text" data-ans="have already joined" data-alt=""> (5) (ALREADY / JOIN) the Drama club. Next week we <input type="text" data-ans="will have" data-alt=""> (6) (HAVE) a school concert. I hope I <input type="text" data-ans="will take" data-alt=""> (7) (TAKE) part in it.`, analysis:{
+"1":{frag:"Every day I ___ up at seven o'clock.",ans:"get",why:"Present Simple: регулярное, повторяющееся действие каждый день. Подлежащее I → форма get (без -s)."},
+"2":{frag:"Yesterday I ___ my Maths test.",ans:"failed",why:"Past Simple: есть указатель Yesterday — действие завершено в прошлом. Правильный глагол fail → failed."},
+"3":{frag:"...because I ___ for it.",ans:"had not prepared",why:"Past Perfect: действие (не подготовился) произошло РАНЬШЕ другого действия в прошлом (завалил тест). Поэтому had + not + V3."},
+"4":{frag:"Look! Our teacher ___ the timetable on the board.",ans:"is writing",why:"Present Continuous: слово Look! указывает на действие, происходящее прямо сейчас. be (is) + Ving."},
+"5":{frag:"We ___ the Drama club.",ans:"have already joined",why:"Present Perfect: already показывает, что действие завершено к настоящему моменту, важен результат. have + V3."},
+"6":{frag:"Next week we ___ a school concert.",ans:"will have",why:"Future Simple: указатель Next week — действие в будущем. will + инфинитив."},
+"7":{frag:"I hope I ___ part in it.",ans:"will take",why:"Future Simple: надежда на будущее действие (take part in). will + инфинитив."}
+}},
+{title:"2. School Rules", html:`If students <input type="text" data-ans="do not follow" data-alt="don't follow"> (1) (NOT / FOLLOW) the school rules, teachers <input type="text" data-ans="will punish" data-alt=""> (2) (PUNISH) them. If you <input type="text" data-ans="do not wear" data-alt="don't wear"> (3) (NOT / WEAR) a uniform, you <input type="text" data-ans="will get" data-alt=""> (4) (GET) a detention. If I <input type="text" data-ans="study" data-alt=""> (5) (STUDY) hard, I <input type="text" data-ans="will pass" data-alt=""> (6) (PASS) my exams. If I had more time, I <input type="text" data-ans="would join" data-alt=""> (7) (JOIN) the Art club.`, analysis:{
+"1":{frag:"If students ___ the school rules, ...",ans:"do not follow",why:"First Conditional: в придаточном условия после if используется Present Simple, а не будущее. Отрицание do not + follow."},
+"2":{frag:"... teachers ___ them.",ans:"will punish",why:"First Conditional: в главном предложении — will + инфинитив, потому что речь о реальном будущем последствии."},
+"3":{frag:"If you ___ a uniform, ...",ans:"do not wear",why:"First Conditional: придаточное условия → Present Simple. Отрицание do not + wear."},
+"4":{frag:"... you ___ a detention.",ans:"will get",why:"First Conditional: главное предложение → will + инфинитив (реальное будущее последствие)."},
+"5":{frag:"If I ___ hard, ...",ans:"study",why:"First Conditional: после if — Present Simple (study), хотя речь о будущем."},
+"6":{frag:"... I ___ my exams.",ans:"will pass",why:"First Conditional: главное предложение → will + инфинитив."},
+"7":{frag:"If I had more time, I ___ the Art club.",ans:"would join",why:"Second Conditional: нереальное/маловероятное условие в настоящем. В главном — would + инфинитив."}
+}},
+{title:"3. Our School Building", html:`Our school <input type="text" data-ans="was built" data-alt=""> (1) (BUILD) 50 years ago. The school uniform <input type="text" data-ans="is worn" data-alt=""> (2) (WEAR) by all students every day. English is <input type="text" data-ans="easier" data-alt=""> (3) (EASY) than Physics. My timetable is <input type="text" data-ans="the most difficult" data-alt=""> (4) (DIFFICULT) in our class. A new sports facility <input type="text" data-ans="will be opened" data-alt=""> (5) (OPEN) next year. The library is <input type="text" data-ans="better" data-alt=""> (6) (GOOD) than the old one.`, analysis:{
+"1":{frag:"Our school ___ 50 years ago.",ans:"was built",why:"Passive Voice, Past Simple: школа не сама строила, действие над подлежащим, указатель 50 years ago. was + V3."},
+"2":{frag:"The school uniform ___ by all students every day.",ans:"is worn",why:"Passive Voice, Present Simple: форма носится учениками регулярно (every day). is + V3."},
+"3":{frag:"English is ___ than Physics.",ans:"easier",why:"Comparative: сравнение двух предметов с than. Easy → easier (y → i + er)."},
+"4":{frag:"My timetable is ___ in our class.",ans:"the most difficult",why:"Superlative: сравнение со всеми в классе (in our class). Многосложное difficult → the most difficult."},
+"5":{frag:"A new sports facility ___ next year.",ans:"will be opened",why:"Passive Voice, Future Simple: объект будет открыт (не сам откроется), указатель next year. will be + V3."},
+"6":{frag:"The library is ___ than the old one.",ans:"better",why:"Comparative: сравнение с than. Good — исключение: good → better."}
+}},
+{title:"4. Kate's School", html:`My name is Kate and I study in the 9th form. I like my school because my <input type="text" data-ans="teachers" data-alt=""> (1) (TEACH) are very kind. Every day I have six lessons. My favourite subject is English. I <input type="text" data-ans="have been studying" data-alt=""> (2) (STUDY) it for 9 years. Yesterday I <input type="text" data-ans="took" data-alt=""> (3) (TAKE) part in a school competition and <input type="text" data-ans="won" data-alt=""> (4) (WIN) the first prize! Next year I <input type="text" data-ans="will take" data-alt=""> (5) (TAKE) my exams. I hope I <input type="text" data-ans="will pass" data-alt=""> (6) (PASS) them well. Last year our school <input type="text" data-ans="built" data-alt=""> (7) (BUILD) a new gym. It is much <input type="text" data-ans="bigger" data-alt=""> (8) (BIG) than the old one. If I <input type="text" data-ans="had" data-alt=""> (9) (HAVE) more free time, I would join the drama club.`, analysis:{
+"1":{frag:"... because my ___ are very kind.",ans:"teachers",why:"Множественное число: are указывает на мн.ч., teach → teacher → teachers."},
+"2":{frag:"I ___ it for 9 years.",ans:"have been studying",why:"Present Perfect Continuous: действие началось в прошлом и продолжается до сих пор, указатель for 9 years. have been + Ving."},
+"3":{frag:"Yesterday I ___ part in a school competition.",ans:"took",why:"Past Simple: указатель Yesterday, действие завершено. take → took (неправильный глагол)."},
+"4":{frag:"... and ___ the first prize!",ans:"won",why:"Past Simple: однородное действие с took, тоже в прошлом. win → won."},
+"5":{frag:"Next year I ___ my exams.",ans:"will take",why:"Future Simple: указатель Next year. will + инфинитив."},
+"6":{frag:"I hope I ___ them well.",ans:"will pass",why:"Future Simple: надежда на будущее. will + инфинитив."},
+"7":{frag:"Last year our school ___ a new gym.",ans:"built",why:"Past Simple: указатель Last year. build → built."},
+"8":{frag:"It is much ___ than the old one.",ans:"bigger",why:"Comparative: сравнение с than, much усиливает. Big → bigger (удвоение согласной)."},
+"9":{frag:"If I ___ more free time, I would join the drama club.",ans:"had",why:"Second Conditional: нереальное условие в настоящем. После if — Past Simple (had), в главном — would + инфинитив."}
+}},
+{title:"5. School Clubs", html:`Every school <input type="text" data-ans="has" data-alt=""> (1) (HAVE) different clubs. Last year I <input type="text" data-ans="joined" data-alt=""> (2) (JOIN) the Drama club. We <input type="text" data-ans="rehearse" data-alt=""> (3) (REHEARSE) every Tuesday. Sometimes we <input type="text" data-ans="take part" data-alt=""> (4) (TAKE PART) in competitions. We <input type="text" data-ans="enjoy" data-alt=""> (5) (ENJOY) our club very much. Next month we <input type="text" data-ans="will give" data-alt=""> (6) (GIVE) a performance.`, analysis:{
+"1":{frag:"Every school ___ different clubs.",ans:"has",why:"Present Simple: регулярный факт, подлежащее every school → 3-е лицо ед.ч., have → has."},
+"2":{frag:"Last year I ___ the Drama club.",ans:"joined",why:"Past Simple: указатель Last year, действие завершено. join → joined."},
+"3":{frag:"We ___ every Tuesday.",ans:"rehearse",why:"Present Simple: регулярное действие (every Tuesday). Подлежащее we → форма rehearse."},
+"4":{frag:"Sometimes we ___ in competitions.",ans:"take part",why:"Present Simple: регулярное действие (sometimes). We → take part."},
+"5":{frag:"We ___ our club very much.",ans:"enjoy",why:"Present Simple: постоянное отношение/факт. We → enjoy."},
+"6":{frag:"Next month we ___ a performance.",ans:"will give",why:"Future Simple: указатель Next month. will + инфинитив."}
+}},
+{title:"6. School Trips", html:`Our class often <input type="text" data-ans="goes" data-alt=""> (1) (GO) on trips. Last month we <input type="text" data-ans="visited" data-alt=""> (2) (VISIT) a museum. The excursion <input type="text" data-ans="was organized" data-alt=""> (3) (ORGANIZE) by our teacher. We <input type="text" data-ans="took" data-alt=""> (4) (TAKE) a lot of photos. Next week a new trip <input type="text" data-ans="will be arranged" data-alt=""> (5) (ARRANGE). We hope we <input type="text" data-ans="will have" data-alt=""> (6) (HAVE) a good time.`, analysis:{
+"1":{frag:"Our class often ___ on trips.",ans:"goes",why:"Present Simple: регулярное действие (often), подлежащее our class → 3-е лицо ед.ч., go → goes."},
+"2":{frag:"Last month we ___ a museum.",ans:"visited",why:"Past Simple: указатель Last month. visit → visited."},
+"3":{frag:"The excursion ___ by our teacher.",ans:"was organized",why:"Passive Voice, Past Simple: экскурсия не сама организовывала, действие над подлежащим. was + V3."},
+"4":{frag:"We ___ a lot of photos.",ans:"took",why:"Past Simple: действие в прошлом (в той же поездке). take → took."},
+"5":{frag:"Next week a new trip ___.",ans:"will be arranged",why:"Passive Voice, Future Simple: поездка будет организована (не сама организуется), указатель Next week. will be + V3."},
+"6":{frag:"We hope we ___ a good time.",ans:"will have",why:"Future Simple: надежда на будущее. will + инфинитив."}
+}},
+{title:"7. My Timetable", html:`My timetable <input type="text" data-ans="is" data-alt=""> (1) (BE) very busy. I <input type="text" data-ans="have" data-alt=""> (2) (HAVE) six lessons every day. Maths is <input type="text" data-ans="the most difficult" data-alt=""> (3) (DIFFICULT) subject for me. English is <input type="text" data-ans="easier" data-alt=""> (4) (EASY) than Physics. Yesterday I <input type="text" data-ans="had" data-alt=""> (5) (HAVE) five lessons. Tomorrow I <input type="text" data-ans="will have" data-alt=""> (6) (HAVE) a test. If I <input type="text" data-ans="start" data-alt=""> (7) (START) preparing now, I <input type="text" data-ans="will be ready" data-alt=""> (8) (BE READY) for it.`, analysis:{
+"1":{frag:"My timetable ___ very busy.",ans:"is",why:"Present Simple: постоянный факт. Подлежащее my timetable (ед.ч.) → is."},
+"2":{frag:"I ___ six lessons every day.",ans:"have",why:"Present Simple: регулярное действие (every day). I → have."},
+"3":{frag:"Maths is ___ subject for me.",ans:"the most difficult",why:"Superlative: сравнение со всеми предметами. Многосложное difficult → the most difficult."},
+"4":{frag:"English is ___ than Physics.",ans:"easier",why:"Comparative: сравнение с than. Easy → easier."},
+"5":{frag:"Yesterday I ___ five lessons.",ans:"had",why:"Past Simple: указатель Yesterday. have → had."},
+"6":{frag:"Tomorrow I ___ a test.",ans:"will have",why:"Future Simple: указатель Tomorrow. will + инфинитив."},
+"7":{frag:"If I ___ preparing now, ...",ans:"start",why:"First Conditional: в придаточном условия после if — Present Simple (start), хотя речь о будущем."},
+"8":{frag:"... I ___ for it.",ans:"will be ready",why:"First Conditional: главное предложение → will + инфинитив (be ready)."}
+}},
+{title:"8. School Library", html:`Our school library <input type="text" data-ans="is" data-alt=""> (1) (BE) very big. It <input type="text" data-ans="was built" data-alt=""> (2) (BUILD) ten years ago. There <input type="text" data-ans="are" data-alt=""> (3) (BE) thousands of books in it. The librarian is very <input type="text" data-ans="friendly" data-alt=""> (4) (FRIEND). She always <input type="text" data-ans="helps" data-alt=""> (5) (HELP) us. Last week I <input type="text" data-ans="took" data-alt=""> (6) (TAKE) three books. I <input type="text" data-ans="have already read" data-alt=""> (7) (ALREADY / READ) them.`, analysis:{
+"1":{frag:"Our school library ___ very big.",ans:"is",why:"Present Simple: постоянный факт. Подлежащее library (ед.ч.) → is."},
+"2":{frag:"It ___ ten years ago.",ans:"was built",why:"Passive Voice, Past Simple: библиотека не сама строила, указатель ten years ago. was + V3."},
+"3":{frag:"There ___ thousands of books in it.",ans:"are",why:"Present Simple: thousands of books — мн.ч., поэтому there are."},
+"4":{frag:"The librarian is very ___.",ans:"friendly",why:"Прилагательное от friend: friendly (дружелюбный)."},
+"5":{frag:"She always ___ us.",ans:"helps",why:"Present Simple: регулярное действие (always), she → 3-е лицо ед.ч., help → helps."},
+"6":{frag:"Last week I ___ three books.",ans:"took",why:"Past Simple: указатель Last week. take → took."},
+"7":{frag:"I ___ them.",ans:"have already read",why:"Present Perfect: already показывает завершённость к настоящему моменту. have + V3 (read — 3-я форма)."}
+}},
+{title:"9. School Events & Advice", html:`During the school year, we usually <input type="text" data-ans="have" data-alt=""> (1) (HAVE) a lot of concerts and performances. For example, there <input type="text" data-ans="are" data-alt=""> (2) (BE) concerts on Teacher's Day. Students <input type="text" data-ans="sing" data-alt=""> (3) (SING) songs and recite poems. If a student <input type="text" data-ans="practises" data-alt="practices"> (4) (PRACTISE) a lot, he <input type="text" data-ans="will perform" data-alt=""> (5) (PERFORM) well. I would recommend <input type="text" data-ans="organising" data-alt=""> (6) (ORGANISE) a charity fair.`, analysis:{
+"1":{frag:"... we usually ___ a lot of concerts.",ans:"have",why:"Present Simple: регулярное действие (usually). We → have."},
+"2":{frag:"... there ___ concerts on Teacher's Day.",ans:"are",why:"Present Simple: concerts — мн.ч., поэтому there are."},
+"3":{frag:"Students ___ songs and recite poems.",ans:"sing",why:"Present Simple: регулярное действие. Students (мн.ч.) → sing."},
+"4":{frag:"If a student ___ a lot, ...",ans:"practises",why:"First Conditional: после if — Present Simple, подлежащее a student → 3-е лицо ед.ч., practise → practises."},
+"5":{frag:"... he ___ well.",ans:"will perform",why:"First Conditional: главное предложение → will + инфинитив."},
+"6":{frag:"I would recommend ___ a charity fair.",ans:"organising",why:"После recommend используется герундий (Ving): recommend organising."}
+}},
+{title:"10. School Uniform", html:`I think a school uniform <input type="text" data-ans="is" data-alt=""> (1) (BE) necessary. It helps students <input type="text" data-ans="feel" data-alt=""> (2) (FEEL) equal. Besides, it <input type="text" data-ans="makes" data-alt=""> (3) (MAKE) us look neat and smart. We <input type="text" data-ans="wear" data-alt=""> (4) (WEAR) a uniform every day. If a student <input type="text" data-ans="does not want" data-alt="doesn't want"> (5) (NOT / WANT) to wear it, teachers <input type="text" data-ans="will punish" data-alt=""> (6) (PUNISH) him. If I <input type="text" data-ans="break" data-alt=""> (7) (BREAK) the school rules, I <input type="text" data-ans="will get" data-alt=""> (8) (GET) a detention.`, analysis:{
+"1":{frag:"I think a school uniform ___ necessary.",ans:"is",why:"Present Simple: утверждение/мнение. Подлежащее a school uniform (ед.ч.) → is."},
+"2":{frag:"It helps students ___ equal.",ans:"feel",why:"Конструкция help somebody do something: после help + объект используется инфинитив без to → feel."},
+"3":{frag:"Besides, it ___ us look neat and smart.",ans:"makes",why:"Present Simple: подлежащее it → 3-е лицо ед.ч., make → makes. Конструкция make somebody do."},
+"4":{frag:"We ___ a uniform every day.",ans:"wear",why:"Present Simple: регулярное действие (every day). We → wear."},
+"5":{frag:"If a student ___ to wear it, ...",ans:"does not want",why:"First Conditional: после if — Present Simple, отрицание does not + want (a student → 3-е лицо ед.ч.)."},
+"6":{frag:"... teachers ___ him.",ans:"will punish",why:"First Conditional: главное предложение → will + инфинитив."},
+"7":{frag:"If I ___ the school rules, ...",ans:"break",why:"First Conditional: после if — Present Simple. I → break."},
+"8":{frag:"... I ___ a detention.",ans:"will get",why:"First Conditional: главное предложение → will + инфинитив."}
+}}
+];
+
+const WORDFORM_TESTS = [
+{title:"1. My Brother's School Life", html:`My brother is a very <input type="text" data-ans="successful" data-alt=""> (1) (SUCCESS) student. He always gets good marks because he is very <input type="text" data-ans="hard-working" data-alt=""> (2) (WORK). However, he thinks that school subjects are not always <input type="text" data-ans="useful" data-alt=""> (3) (USE) for life. He likes reading books about <input type="text" data-ans="historical" data-alt=""> (4) (HISTORY) events. Our school has a great <input type="text" data-ans="collection" data-alt=""> (5) (COLLECT) of books in the library. The librarian is very <input type="text" data-ans="friendly" data-alt=""> (6) (FRIEND) and always helps us.`, analysis:{
+"1":{frag:"My brother is a very ___ student.",ans:"successful",why:"Нужно прилагательное от success: successful (успешный)."},
+"2":{frag:"... because he is very ___.",ans:"hard-working",why:"Сложное прилагательное от work: hard-working (трудолюбивый)."},
+"3":{frag:"... subjects are not always ___ for life.",ans:"useful",why:"Прилагательное от use: useful (полезный)."},
+"4":{frag:"... books about ___ events.",ans:"historical",why:"Прилагательное от history: historical (исторический)."},
+"5":{frag:"Our school has a great ___ of books.",ans:"collection",why:"Существительное от collect: collection (коллекция)."},
+"6":{frag:"The librarian is very ___.",ans:"friendly",why:"Прилагательное от friend: friendly (дружелюбный)."}
+}},
+{title:"2. Our School Building", html:`Our school is a large <input type="text" data-ans="building" data-alt=""> (1) (BUILD) with many classrooms. There are many <input type="text" data-ans="comfortable" data-alt=""> (2) (COMFORT) classrooms and a big <input type="text" data-ans="dining" data-alt=""> (3) (DINE) room. The <input type="text" data-ans="teachers" data-alt=""> (4) (TEACH) are very <input type="text" data-ans="friendly" data-alt=""> (5) (FRIEND). I think our school is the <input type="text" data-ans="best" data-alt=""> (6) (GOOD) in the city.`, analysis:{
+"1":{frag:"Our school is a large ___ with many classrooms.",ans:"building",why:"Существительное от build: building (здание)."},
+"2":{frag:"There are many ___ classrooms.",ans:"comfortable",why:"Прилагательное от comfort: comfortable (удобный)."},
+"3":{frag:"... and a big ___ room.",ans:"dining",why:"Существительное/прилагательное от dine: dining room (столовая)."},
+"4":{frag:"The ___ are very ...",ans:"teachers",why:"Существительное во мн.ч. от teach: teachers (учителя)."},
+"5":{frag:"... are very ___.",ans:"friendly",why:"Прилагательное от friend: friendly (дружелюбный)."},
+"6":{frag:"I think our school is the ___ in the city.",ans:"best",why:"Превосходная степень от good: best."}
+}},
+{title:"3. School Clubs", html:`There are many <input type="text" data-ans="interesting" data-alt=""> (1) (INTEREST) clubs in our school. I joined the Drama club because I like <input type="text" data-ans="acting" data-alt=""> (2) (ACT). We rehearse and give <input type="text" data-ans="performances" data-alt=""> (3) (PERFORM). It is a great <input type="text" data-ans="creative" data-alt=""> (4) (CREATE) activity for students. Our club has great <input type="text" data-ans="popularity" data-alt=""> (5) (POPULAR) among <input type="text" data-ans="teenagers" data-alt=""> (6) (TEEN).`, analysis:{
+"1":{frag:"There are many ___ clubs.",ans:"interesting",why:"Прилагательное от interest: interesting (интересный)."},
+"2":{frag:"... because I like ___.",ans:"acting",why:"После like используется герундий: act → acting."},
+"3":{frag:"We rehearse and give ___.",ans:"performances",why:"Существительное во мн.ч. от perform: performances (выступления)."},
+"4":{frag:"It is a great ___ activity.",ans:"creative",why:"Прилагательное от create: creative (творческий)."},
+"5":{frag:"Our club has great ___ ...",ans:"popularity",why:"Существительное от popular: popularity (популярность)."},
+"6":{frag:"... among ___.",ans:"teenagers",why:"Существительное во мн.ч. от teen: teenagers (подростки)."}
+}},
+{title:"4. School Trips", html:`Last month we had a class trip to a museum. The trip was well <input type="text" data-ans="organized" data-alt=""> (1) (ORGANIZE) by our teacher. It was a <input type="text" data-ans="wonderful" data-alt=""> (2) (WONDER) trip. The <input type="text" data-ans="organization" data-alt=""> (3) (ORGANIZE) was perfect. We took a lot of <input type="text" data-ans="photos" data-alt=""> (4) (PHOTO). It was an <input type="text" data-ans="unforgettable" data-alt=""> (5) (FORGET) experience. We had a <input type="text" data-ans="wonderful" data-alt=""> (6) (WONDER) time.`, analysis:{
+"1":{frag:"The trip was well ___ by our teacher.",ans:"organized",why:"Причастие/прилагательное от organize: organized (организованный)."},
+"2":{frag:"It was a ___ trip.",ans:"wonderful",why:"Прилагательное от wonder: wonderful (замечательный)."},
+"3":{frag:"The ___ was perfect.",ans:"organization",why:"Существительное от organize: organization (организация)."},
+"4":{frag:"We took a lot of ___.",ans:"photos",why:"Существительное во мн.ч. от photo: photos."},
+"5":{frag:"It was an ___ experience.",ans:"unforgettable",why:"Прилагательное с отрицательным префиксом от forget: unforgettable (незабываемый)."},
+"6":{frag:"We had a ___ time.",ans:"wonderful",why:"Прилагательное от wonder: wonderful."}
+}},
+{title:"5. School Uniform", html:`We have to wear a school uniform. Some students think it is <input type="text" data-ans="uncomfortable" data-alt=""> (1) (COMFORT), but I think it is <input type="text" data-ans="useful" data-alt=""> (2) (USE). It makes us look <input type="text" data-ans="careful" data-alt=""> (3) (CARE). Our uniform is <input type="text" data-ans="traditional" data-alt=""> (4) (TRADITION) and <input type="text" data-ans="beautiful" data-alt=""> (5) (BEAUTY).`, analysis:{
+"1":{frag:"Some students think it is ___.",ans:"uncomfortable",why:"Прилагательное с отрицательным префиксом un- от comfort: uncomfortable (неудобный)."},
+"2":{frag:"... but I think it is ___.",ans:"useful",why:"Прилагательное от use: useful (полезный)."},
+"3":{frag:"It makes us look ___.",ans:"careful",why:"Прилагательное от care: careful (аккуратный)."},
+"4":{frag:"Our uniform is ___ ...",ans:"traditional",why:"Прилагательное от tradition: traditional (традиционный)."},
+"5":{frag:"... and ___.",ans:"beautiful",why:"Прилагательное от beauty: beautiful (красивый)."}
+}},
+{title:"6. My Favourite Subject", html:`My favourite subject is English. I think it is very <input type="text" data-ans="useful" data-alt=""> (1) (USE) for my future. I want to be a <input type="text" data-ans="translator" data-alt=""> (2) (TRANSLATE). I read English books and watch <input type="text" data-ans="educational" data-alt=""> (3) (EDUCATION) films. My <input type="text" data-ans="knowledge" data-alt=""> (4) (KNOW) of English is getting better. I am <input type="text" data-ans="successful" data-alt=""> (5) (SUCCESS) in my studies. It gives me great <input type="text" data-ans="happiness" data-alt=""> (6) (HAPPY).`, analysis:{
+"1":{frag:"I think it is very ___ for my future.",ans:"useful",why:"Прилагательное от use: useful (полезный)."},
+"2":{frag:"I want to be a ___.",ans:"translator",why:"Существительное — профессия от translate: translator (переводчик)."},
+"3":{frag:"... and watch ___ films.",ans:"educational",why:"Прилагательное от education: educational (образовательный)."},
+"4":{frag:"My ___ of English is getting better.",ans:"knowledge",why:"Существительное от know: knowledge (знание)."},
+"5":{frag:"I am ___ in my studies.",ans:"successful",why:"Прилагательное от success: successful (успешный)."},
+"6":{frag:"It gives me great ___.",ans:"happiness",why:"Существительное от happy: happiness (счастье)."}
+}}
+];
+
+/* ================= WRITING (примеры 120–140 слов) ================= */
+const WRITING_LETTERS = [
+{title:"1. School Building", task:"You have received a letter from your English-speaking pen-friend Ben who writes:<br><br><i>...We have a new school building now. I like it very much. What is your school like? What subjects do you study? What do you do after school?...</i><br><br>Write him a letter and answer his 3 questions. Write 120–140 words.", keywords:[["school","big","modern","building"],["subject","maths","english","history"],["after","club","homework","walk"]], example:"Dear Ben,\nThanks for your letter. It was great to hear from you. I am glad you like your new school building.\nMy school is quite big and modern. It has three floors, a large gym and a good library. There are many classrooms with new computers. I study many subjects: Maths, Russian, English, History, Physics and PE. My favourite subjects are English and History because they are interesting and useful for my future.\nAfter school I usually go home, have lunch and do my homework. Sometimes I go to the Drama club or go for a walk with my friends. At weekends I often read books or play football.\nWrite back soon.\nBest wishes,\nAlex"},
+{title:"2. School Day", task:"You have received a letter from your English-speaking pen-friend Emma who writes:<br><br><i>...I usually have six lessons a day. It is quite tiring. How many lessons do you have a day? What is your favourite subject? What do you usually do after lessons?...</i><br><br>Write her a letter and answer her 3 questions. Write 120–140 words.", keywords:[["lesson","six","five","tiring"],["favourite","subject","english","maths"],["after","homework","club","walk"]], example:"Dear Emma,\nThanks for your letter. It was nice to hear from you. I understand you — six lessons a day is really tiring.\nI also have six lessons a day, and sometimes seven. My timetable is very busy. My favourite subject is English. I like it because I easily understand the rules and it comes naturally to me. I also enjoy Literature because I like reading books.\nAfter lessons I usually go home, have lunch and do my homework. It takes me about two hours. Sometimes I stay at school to rehearse in the Drama club. In the evening I go for a walk with my friends or play computer games.\nWrite back soon.\nBest wishes,\nAlex"},
+{title:"3. School Clubs", task:"You have received a letter from your English-speaking pen-friend Jack who writes:<br><br><i>...I have joined the Chess club at school. It is great fun. What after-school activities does your school offer? What club would you like to join? Why?...</i><br><br>Write him a letter and answer his 3 questions. Write 120–140 words.", keywords:[["activities","club","drama","chess","art"],["join","club","drama","chess"],["because","like","interesting"]], example:"Dear Jack,\nThanks for your letter. It was great to hear from you. I am glad you joined the Chess club — it is a good way to train your mind.\nMy school offers many after-school activities: the Drama club, the Chess club, the Art club and different sports clubs. We can also take part in competitions and school concerts.\nI would like to join the Drama club because I like to be on stage. We rehearse after lessons and give performances at school events. I think it is very interesting and it helps me feel more confident.\nI also go to the Art club twice a week because I enjoy drawing.\nWrite back soon.\nBest wishes,\nAlex"},
+{title:"4. School Rules", task:"You have received a letter from your English-speaking pen-friend Sophie who writes:<br><br><i>...We have to wear a school uniform. Do you have to wear a uniform? What are the rules at your school? What happens if students break the rules?...</i><br><br>Write her a letter and answer her 3 questions. Write 120–140 words.", keywords:[["uniform","wear","school"],["rules","follow","late","must"],["punish","detention","stay","extra"]], example:"Dear Sophie,\nThanks for your letter. It was nice to hear from you. It is interesting to learn about your school uniform.\nYes, we also have to wear a school uniform. It is dark blue and white. I think it is necessary because it helps students feel equal and look neat.\nWe have some strict rules at school. We must follow them: we must not be late for classes and we must not miss lessons without a good reason. We also have to keep our classrooms clean.\nIf a student breaks the rules, teachers can punish him. Usually, he has to stay after lessons and do extra tasks, or he can get a detention. Sometimes teachers write a note to parents.\nWrite back soon.\nBest wishes,\nAlex"},
+{title:"5. School Trips", task:"You have received a letter from your English-speaking pen-friend Tom who writes:<br><br><i>...We often go on school trips. Last week we visited a museum. Do you go on school trips? Where did you go last time? What did you enjoy most?...</i><br><br>Write him a letter and answer his 3 questions. Write 120–140 words.", keywords:[["trip","go","school","excursion"],["museum","visited","last","went"],["enjoy","most","photos","time"]], example:"Dear Tom,\nThanks for your letter. It was great to hear from you. Your trip to the museum sounds interesting.\nYes, we often go on school trips. We have class excursions to museums, parks and historical places. Our teachers organise them every term.\nLast month we went on a trip to a science museum. It was very interesting. We saw a lot of exhibitions about space and robots. We also took part in a small quiz and won a prize.\nI enjoyed most the excursion itself and the time I spent with my classmates. We took a lot of photos and had a good time together. After the museum we went to a cafe and ate pizza.\nWrite back soon.\nBest wishes,\nAlex"},
+{title:"6. Sports Facilities", task:"You have received a letter from your English-speaking pen-friend Lily who writes:<br><br><i>...Our school has a new gym and a swimming pool. What sports facilities does your school have? What sports do you do? How often do you have PE lessons?...</i><br><br>Write her a letter and answer her 3 questions. Write 120–140 words.", keywords:[["facilities","gym","pitch","pool","stadium"],["sport","play","basketball","football"],["PE","lessons","twice","week"]], example:"Dear Lily,\nThanks for your letter. It was nice to hear from you. Your new gym and swimming pool sound great!\nMy school has good sports facilities. There is a big gym and a modern football pitch outside. We also have a basketball court and a tennis court, but we don't have a swimming pool or a stadium.\nI play basketball and football. I work out in the gym to keep fit. In winter I also go skiing with my family.\nWe have PE lessons twice a week. I enjoy them because doing sports helps me keep fit and feel good. Sometimes we have competitions between classes.\nWrite back soon.\nBest wishes,\nAlex"},
+{title:"7. Homework", task:"You have received a letter from your English-speaking pen-friend Oliver who writes:<br><br><i>...I spend about two hours on my homework every day. How long does it take you to do your homework? What subject do you start with? Do you think we should have less homework?...</i><br><br>Write him a letter and answer his 3 questions. Write 120–140 words.", keywords:[["homework","hours","two","takes"],["start","subject","english","maths"],["less","homework","think","free"]], example:"Dear Oliver,\nThanks for your letter. It was great to hear from you. Two hours of homework every day is quite a lot.\nIt takes me about two hours to do my homework too. Sometimes it takes longer if I have a lot of tasks or a test at school. I usually start with English because it is easier for me. Then I do Maths and other subjects. I take short breaks between subjects.\nI think schoolchildren should be given less homework. We need more free time to relax, do sports and spend time with our families. We also go to clubs after school, so it is hard to do everything.\nWrite back soon.\nBest wishes,\nAlex"},
+{title:"8. School Holidays", task:"You have received a letter from your English-speaking pen-friend Mia who writes:<br><br><i>...I love school holidays! When do you have holidays? What do you usually do during your holidays? What holidays would you like to make longer?...</i><br><br>Write her a letter and answer her 3 questions. Write 120–140 words.", keywords:[["holidays","autumn","winter","spring","summer"],["during","go","visit","meet","read"],["longer","summer","make","would"]], example:"Dear Mia,\nThanks for your letter. It was nice to hear from you. I love school holidays too!\nWe have school holidays four times a year: in autumn, winter, spring and summer. Summer holidays are the longest — about three months. Winter holidays are shorter, but I like them because of New Year and Christmas.\nDuring my holidays I usually go on trips with my family, visit museums and meet my friends. I also read books and play sports. In summer I often go to the countryside or to the sea.\nI would like to make summer holidays longer because I enjoy having a good time with my family and friends. But I also miss my classmates when holidays are too long.\nWrite back soon.\nBest wishes,\nAlex"}
+];
+
+const MONOLOGUES = [
+{title:"School (Variant 1)", points:["what your typical school day is like","what your favourite subject is, and why","what you like most about your school","what your attitude to your school life is"], example:"I'm going to give a talk about my school. To begin with, my typical school day starts at seven o'clock. I get up, have breakfast and go to school. I usually have six lessons every day. My favourite subject is English because I easily understand the rules and it comes naturally to me. I also like Literature because I enjoy reading books. What I like most about my school is my teachers — they are very kind and always help us. We also have great sports facilities. I have many friends at school. In conclusion, I'd like to say that my attitude to school life is positive. School is an important part of my life."},
+{title:"School (Variant 2)", points:["what your typical school day is like","what subjects at school you find most useful for your future, and why","what you are going to do when you leave school","what your attitude to your school life is"], example:"I'm going to give a talk about my school. To begin with, my typical school day starts at seven o'clock. I get up, have breakfast and go to school. I have six lessons every day. I find English and Maths most useful for my future because I want to get a good job. I also like Social Studies. When I leave school, I am going to take my exams and go to university. I want to be a translator. I study hard to improve my academic results. I do a lot of practice. In conclusion, I'd like to say that my attitude to school life is positive. School gives me knowledge and friends."},
+{title:"School (Variant 3)", points:["what you like most about your school","what weekday you find the most difficult, and why","what you would like to change in your school life","what your attitude to your school life is"], example:"I'm going to give a talk about my school. To begin with, what I like most about my school is my teachers — they are very kind and always help us. I also like our sports facilities. Monday is the most difficult day for me because we have six lessons and a lot of homework. We have Maths and Physics on Monday. I would like to have more after-school activities, for example, more sports clubs. I would also like to have a swimming pool. In conclusion, I'd like to say that my attitude to school life is positive. School is an important part of my life."},
+{title:"School (Variant 4)", points:["what you like about your school most of all","how many lessons a day you usually have","what school subjects you have chosen for your exams, and why","what your attitude to the number of subjects you have to learn is"], example:"I'm going to give a talk about my school. To begin with, I like my school most of all because of my teachers — they are very kind and helpful. I usually have six lessons a day. Sometimes I have seven lessons. For my exams, I have chosen English and Maths because I am good at these subjects and they are useful for my future. I get good marks in them. As for the number of subjects, I think we have too many subjects to learn. It is hard to do all the homework. In conclusion, I'd like to say that my attitude to school life is positive."},
+{title:"School Life (Variant 5)", points:["what your weekday is like","what you like about your school most of all","whether you prefer classroom learning or online learning, and why","what your attitude to your school life is"], example:"I'm going to give a talk about school life. To begin with, my weekday starts at seven o'clock. I get up, have breakfast and go to school. I have six lessons every day. After lessons I usually go home and do my homework. What I like about my school most of all is my teachers and my classmates. I prefer classroom learning because I can talk to my friends and ask the teacher questions. Online learning is more difficult for me. In conclusion, I'd like to say that my attitude to school life is positive. I enjoy my school days."},
+{title:"School Holidays (Variant 6)", points:["when you have school holidays","what school holidays you would make longer, and why","what you enjoy doing during your school holidays","what your attitude to school holidays is"], example:"I'm going to give a talk about school holidays. To begin with, we have school holidays in autumn, winter, spring and summer. Summer holidays are the longest. I would make summer holidays longer because I enjoy having a good time with my family and friends. During my holidays, I enjoy going on trips, visiting museums and playing sports. I also like to read books. Sometimes I go to the cinema. In conclusion, I'd like to say that my attitude to school holidays is positive. Holidays help me relax and get ready for a new school year."},
+{title:"School Homework (Variant 7)", points:["how long it takes you to do your homework","what subject you usually start with, and why","whether schoolchildren should be given more or less homework, and why","what your attitude to school homework is"], example:"I'm going to give a talk about school homework. To begin with, it takes me about two hours to do my homework every day. Sometimes it takes three hours if I have a lot of tasks. I usually start with English because it is easier for me. Then I do Maths and other subjects. I think schoolchildren should be given less homework because we need more free time to relax and do sports. We also go to clubs after school. In conclusion, I'd like to say that my attitude to school homework is negative. I think we have too much homework."}
+];
+
+const ASSISTANT_QUESTIONS = [
+"How many days a week do you go to school?", "What subjects are you good at?", "What sports facilities do you have in your school?", "What after-school activities does your school offer?", "What do you like most about your school?", "What would you recommend to a student who wants to improve his or her school results?", "What is your typical school day like?", "What subjects do you find most useful for your future, and why?", "What are you going to do when you leave school?", "What weekday do you find the most difficult, and why?", "What would you like to change in your school life?", "How many lessons a day do you usually have?", "What school subjects have you chosen for your exams, and why?", "What is your attitude to the number of subjects you have to learn?", "Do you prefer classroom learning or online learning, and why?", "How long does it take you to do your homework?", "What subject do you usually start your homework with, and why?", "Should schoolchildren be given more or less homework, and why?", "What school holidays would you make longer, and why?", "What do you enjoy doing during your school holidays?"
+];
+
+/* ================= STATE & NAV ================= */
+let settings={name:"",email:"",focusLock:true,sound:true};
+let focusActive=false,focusViolations=0,currentScreen='menu',lastMp3Blob=null;
+let mediaRecorder,audioChunks=[],isRecording=false,currentRecTarget=null;
+let currentVocabTopic=0,currentVocabStage=0,currentAssistantQ=0;
+let currentMonoIndex=0,currentWritingIndex=0;
+let finalTestTimer=null,finalTestSeconds=0;
+
+function normalize(str){
+  if(!str) return '';
+  return str.toLowerCase().replace(/[ʼ‘’]/g,"'").replace(/[.,!?;:«»"“”()]/g,'').replace(/\s+/g,' ').trim();
+}
+
+function openSection(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active'); currentScreen=id;
+  if(id==='vocab')renderVocabTopics(); if(id==='finaltest')renderFinalTest();
+  if(id==='grammar')renderGrammarTabs(); if(id==='wordform')renderWordformTabs();
+  if(id==='monologues')renderMonologues(); if(id==='assistant')renderAssistant();
+  if(id==='writing')renderWritingTabs(); if(id==='settings')loadSettings();
+  if(id==='finaltest'&&settings.focusLock)activateFocusLock();else deactivateFocusLock();
+}
+function backToMenu(){deactivateFocusLock();stopSpeech();document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-menu').classList.add('active');currentScreen='menu';}
+
+/* ================= VOCABULARY ================= */
+function renderVocabTopics(){
+  const st=document.getElementById('vocabSubtabs');st.innerHTML='';
+  ALL_VOCAB.forEach((t,i)=>{const b=document.createElement('button');b.className='subtab-btn'+(i===currentVocabTopic?' active':'');b.textContent=t.title;b.onclick=()=>{currentVocabTopic=i;currentVocabStage=0;renderVocabTopics();};st.appendChild(b);});
+  renderVocabStages();
+}
+function renderVocabStages(){
+  const stages=['🃏 Flashcards','🔗 Match','🎧 Listen & Build','✏️ Fill gap','🇷🇺→🇬🇧 Translate','🎙 Say it aloud'];
+  const st=document.getElementById('vocabStageTabs');st.innerHTML='';
+  stages.forEach((s,i)=>{const b=document.createElement('button');b.className='stage-btn'+(i===currentVocabStage?' active':'');b.textContent=s;b.onclick=()=>{currentVocabStage=i;renderVocabStages();};st.appendChild(b);});
+  renderVocabStageContent();
+}
+document.addEventListener('keydown',e=>{if(currentScreen==='vocab'){if(e.key==='ArrowRight'){window._nextItem && window._nextItem();}if(e.key==='ArrowLeft'){window._prevItem && window._prevItem();}}});
+function renderVocabStageContent(){
+  const c=document.getElementById('vocabStageContent');c.innerHTML='';const sec=ALL_VOCAB[currentVocabTopic];
+  if(currentVocabStage===0)renderFlashcards(c,sec); else if(currentVocabStage===1)renderMatch(c,sec);
+  else if(currentVocabStage===2)renderListenBuild(c,sec); else if(currentVocabStage===3)renderFillGap(c,sec);
+  else if(currentVocabStage===4)renderTranslate(c,sec); else if(currentVocabStage===5)renderSayAloud(c,sec);
+}
+
+function renderFlashcards(c,sec){
+  let idx=0,showRu=false;
+  function render(){
+    const w=sec.words[idx];
+    c.innerHTML=`<p class="instruction">Tap the card to flip. Card ${idx+1}/${sec.words.length}.</p><div class="single-card" style="border-color:${sec.color};"><div class="fc-card ${showRu?'flipped':''}" onclick="window._flipFC()" style="background:${showRu?'linear-gradient(135deg,#06B6D4,#0891B2)':'linear-gradient(135deg,'+sec.color+',#6D28D9)'};"><button class="listen-btn" onclick="event.stopPropagation();speak('${w[0].replace(/'/g,"\\'")}')">🔊</button>${showRu?w[1]:w[0]}<span class="hint">${showRu?'Translation':'Tap to flip'}</span></div><div class="card-nav"><button class="share-btn" onclick="window._prevItem()">← Prev</button><button class="share-btn" onclick="window._nextItem()">Next →</button></div></div>`;
+    window._flipFC=()=>{showRu=!showRu;render();}; window._prevItem=()=>{idx=(idx-1+sec.words.length)%sec.words.length;showRu=false;render();}; window._nextItem=()=>{idx=(idx+1)%sec.words.length;showRu=false;render();};
+  } render();
+}
+
+function renderMatch(c,sec){
+  const rounds=[]; sec.words.forEach(w=>rounds.push({type:'audio',word:w})); sec.words.forEach(w=>rounds.push({type:'visual',word:w})); rounds.sort(()=>Math.random()-.5);
+  let q=0,score=0;
+  function render(){
+    if(q>=rounds.length){c.innerHTML=`<div class="result-msg ok">Match score: ${score}/${rounds.length}</div><button class="share-btn" onclick="renderMatch(document.getElementById('vocabStageContent'),ALL_VOCAB[${currentVocabTopic}])">Try again</button>`;return;}
+    const r=rounds[q];const w=r.word; const opts=[w[1],...sec.words.filter(x=>x[0]!==w[0]).sort(()=>Math.random()-.5).slice(0,2).map(x=>x[1])].sort(()=>Math.random()-.5);
+    c.innerHTML=`<p class="instruction">Round ${q+1}/${rounds.length}.</p><div class="single-card" style="border-color:${sec.color};"><div class="audio-q">${r.type==='audio'?`<button class="play-btn" onclick="speak('${w[0].replace(/'/g,"\\'")}')">🔊 Play</button>`:`<div style="font-size:18px;font-weight:700;">${w[0]}</div>`}</div>${opts.map(o=>`<button class="mcq-option" onclick="window._match('${o.replace(/'/g,"\\'")}')">${o}</button>`).join('')}</div>`;
+    window._match=(chosen)=>{if(chosen===w[1])score++;q++;render();};
+    if(r.type==='audio')speak(w[0]);
+  } render();
+}
+
+function renderListenBuild(c,sec){
+  const unique=[...new Set(sec.build)];
+  let idx=0;
+  function render(){
+    if(idx>=unique.length){c.innerHTML=`<div class="result-msg ok">All sentences built!</div><button class="share-btn" onclick="renderListenBuild(document.getElementById('vocabStageContent'),ALL_VOCAB[${currentVocabTopic}])">Try again</button>`;return;}
+    const sentence=unique[idx]; const words=sentence.split(' ').sort(()=>Math.random()-.5);
+    c.innerHTML=`<p class="instruction">Listen and build. Sentence ${idx+1}/${unique.length}.</p><div class="single-card" style="border-color:${sec.color};"><div class="audio-q"><button class="play-btn" onclick="speak('${sentence.replace(/'/g,"\\'")}')">🔊 Play sentence</button></div><div class="build-area" id="buildArea"></div><div class="word-pool" id="wordPool">${words.map(x=>`<span class="word-chip" data-word="${x}" onclick="window._addWord(this)">${x}</span>`).join('')}</div><button class="btn-check" onclick="window._checkBuild('${sentence.replace(/'/g,"\\'")}')">Check</button><div class="result-msg" id="buildResult"></div><div class="card-nav"><button class="share-btn" onclick="window._prevItem()">← Prev</button><button class="share-btn" onclick="window._nextItem()">Next →</button></div></div>`;
+    window._addWord=(el)=>{if(el.classList.contains('used'))return;el.classList.add('used');const chip=document.createElement('span');chip.className='word-chip';chip.textContent=el.dataset.word;chip.onclick=()=>{chip.remove();el.classList.remove('used');};document.getElementById('buildArea').appendChild(chip);};
+    window._checkBuild=(correct)=>{const built=[...document.querySelectorAll('#buildArea .word-chip')].map(x=>x.textContent).join(' ');const res=document.getElementById('buildResult');if(normalize(built)===normalize(correct)){res.className='result-msg ok';res.textContent='Correct!';idx++;setTimeout(render,800);}else{res.className='result-msg bad';res.textContent='Try again. Correct: '+correct;}};
+    window._prevItem=()=>{idx=(idx-1+unique.length)%unique.length;render();}; window._nextItem=()=>{idx=(idx+1)%unique.length;render();};
+    speak(sentence);
+  } render();
+}
+
+function renderFillGap(c,sec){
+  let idx=0;
+  function render(){
+    if(idx>=sec.gaps.length){c.innerHTML=`<div class="result-msg ok">All gaps completed!</div><button class="share-btn" onclick="renderFillGap(document.getElementById('vocabStageContent'),ALL_VOCAB[${currentVocabTopic}])">Try again</button>`;return;}
+    const g=sec.gaps[idx];const parts=g.split('|'); const withInput=parts[0].replace('___',`<input type="text" data-ans="${parts[1]}" style="width:220px;" id="fillInput">`);
+    c.innerHTML=`<p class="instruction">Fill the gap. Sentence ${idx+1}/${sec.gaps.length}.</p><div class="single-card" style="border-color:${sec.color};"><div class="card-content" style="font-size:16px;">${withInput}</div><button class="btn-check" onclick="window._checkFill('${parts[1].replace(/'/g,"\\'")}')">Check</button><div class="result-msg" id="fillResult"></div><div class="card-nav"><button class="share-btn" onclick="window._prevItem()">← Prev</button><button class="share-btn" onclick="window._nextItem()">Next →</button></div></div>`;
+    window._checkFill=(ans)=>{const val=normalize(document.getElementById('fillInput').value);const res=document.getElementById('fillResult');if(val===normalize(ans)){res.className='result-msg ok';res.textContent='Correct!';idx++;setTimeout(render,800);}else{res.className='result-msg bad';res.textContent='Try again. Correct: '+ans;}};
+    window._prevItem=()=>{idx=(idx-1+sec.gaps.length)%sec.gaps.length;render();}; window._nextItem=()=>{idx=(idx+1)%sec.gaps.length;render();};
+  } render();
+}
+
+function renderTranslate(c,sec){
+  let idx=0;
+  function render(){
+    if(idx>=sec.translate.length){c.innerHTML=`<div class="result-msg ok">All sentences translated!</div><button class="share-btn" onclick="renderTranslate(document.getElementById('vocabStageContent'),ALL_VOCAB[${currentVocabTopic}])">Try again</button>`;return;}
+    const t=sec.translate[idx];const parts=t.split('|');
+    c.innerHTML=`<p class="instruction">Translate. Sentence ${idx+1}/${sec.translate.length}.</p><div class="single-card" style="border-color:${sec.color};"><div class="card-content" style="font-size:17px;"><b style="color:var(--secondary);">${parts[0]}</b></div><input type="text" id="translateInput" style="width:100%;text-align:left;padding:10px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);font-size:15px;"><button class="btn-check" onclick="window._checkTranslate('${parts[1].replace(/'/g,"\\'")}')">Check</button><div class="result-msg" id="translateResult"></div><div class="card-nav"><button class="share-btn" onclick="window._prevItem()">← Prev</button><button class="share-btn" onclick="window._nextItem()">Next →</button></div></div>`;
+    window._checkTranslate=(ans)=>{const val=normalize(document.getElementById('translateInput').value);const res=document.getElementById('translateResult');if(val===normalize(ans)){res.className='result-msg ok';res.textContent='Correct!';idx++;setTimeout(render,800);}else{res.className='result-msg bad';res.textContent='Try again. Correct: '+ans;}};
+    window._prevItem=()=>{idx=(idx-1+sec.translate.length)%sec.translate.length;render();}; window._nextItem=()=>{idx=(idx+1)%sec.translate.length;render();};
+  } render();
+}
+
+/* Say it aloud — без подсказок английского перевода */
+function renderSayAloud(c,sec){
+  const items=sec.say; let idx=0;
+  function render(){
+    if(idx>=items.length){c.innerHTML=`<div class="result-msg ok">All sentences said!</div><button class="share-btn" onclick="renderSayAloud(document.getElementById('vocabStageContent'),ALL_VOCAB[${currentVocabTopic}])">Try again</button>`;return;}
+    const item=items[idx];
+    c.innerHTML=`<p class="instruction">Say it aloud in English. Sentence ${idx+1}/${items.length}.</p><div class="single-card" style="border-color:${sec.color};"><div class="card-content" style="font-size:18px;"><b style="color:var(--primary);">${item[0]}</b></div><button class="rec-btn" id="recBtnSay" onclick="toggleRecording('say')">🎙 Record</button><div class="processing" id="procSay">Converting...</div><button class="share-btn" onclick="window._nextSay()" style="margin-top:10px;">Next sentence →</button><div class="card-nav"><button class="share-btn" onclick="window._prevItem()">← Prev</button><button class="share-btn" onclick="window._nextItem()">Next →</button></div></div>`;
+    window._nextSay=()=>{idx++;render();}; window._prevItem=()=>{idx=(idx-1+items.length)%items.length;render();}; window._nextItem=()=>{idx=(idx+1)%items.length;render();};
+  } render();
+}
+
+/* ================= FINAL TEST ================= */
+function renderFinalTest(){
+  const c=document.getElementById('finalTestContent');
+  const allQuestions=[];
+  ALL_VOCAB.forEach(sec=>{
+    sec.gaps.forEach(g=>allQuestions.push({type:'gap',data:g,topic:sec.title}));
+    sec.translate.forEach(t=>allQuestions.push({type:'translate',data:t,topic:sec.title}));
+    sec.build.forEach(b=>allQuestions.push({type:'build',data:b,topic:sec.title}));
+  });
+  allQuestions.sort(()=>Math.random()-.5);
+  let q=0,score=0;
+  finalTestSeconds=0;
+  if(finalTestTimer)clearInterval(finalTestTimer);
+  finalTestTimer=setInterval(()=>{finalTestSeconds++;const el=document.getElementById('finalTimer');if(el)el.textContent='⏱ '+Math.floor(finalTestSeconds/60)+':'+String(finalTestSeconds%60).padStart(2,'0');},1000);
+  
+  function render(){
+    if(q>=allQuestions.length){
+      clearInterval(finalTestTimer);
+      const timeStr=Math.floor(finalTestSeconds/60)+':'+String(finalTestSeconds%60).padStart(2,'0');
+      c.innerHTML=`<div class="final-score">Final Test complete!<br>Score: ${score}/${allQuestions.length}<br>Time: ${timeStr}</div>
+        <div class="share-bar">
+          <button class="share-btn" onclick="downloadTxt('finalTestAnswers','FinalTest')">📄 Download results</button>
+          <button class="share-btn" onclick="mailTo('Final Test','finalTestAnswers')">✉️ Send to teacher</button>
+        </div>
+        <div id="finalTestAnswers" style="display:none;">Score: ${score}/${allQuestions.length}\nTime: ${timeStr}</div>`;
+      deactivateFocusLock();
+      return;
+    }
+    const qu=allQuestions[q];
+    const timerHtml=`<div class="timer-display" id="finalTimer">⏱ ${Math.floor(finalTestSeconds/60)}:${String(finalTestSeconds%60).padStart(2,'0')}</div>`;
+    
+    if(qu.type==='gap'){
+      const parts=qu.data.split('|');
+      const withInput=parts[0].replace('___',`<input type="text" data-ans="${parts[1]}" style="width:220px;" id="finalInput">`);
+      c.innerHTML=`${timerHtml}<p class="instruction">Question ${q+1}/${allQuestions.length} · Topic: ${qu.topic}</p>
+        <div class="single-card"><div class="card-content" style="font-size:16px;">${withInput}</div>
+        <button class="btn-check" onclick="window._checkFinal('${parts[1].replace(/'/g,"\\'")}','finalInput')">Check</button>
+        <div class="result-msg" id="finalResult"></div>
+        <div class="progress-bar"><div class="fill" style="width:${(q/allQuestions.length)*100}%"></div></div></div>`;
+      window._checkFinal=(ans,inputId)=>{
+        const inp=document.getElementById(inputId);
+        const val=normalize(inp.value);
+        const res=document.getElementById('finalResult');
+        if(val===normalize(ans)){res.className='result-msg ok';res.textContent='Correct!';score++;}
+        else{res.className='result-msg bad';res.textContent='Wrong. Correct: '+ans;}
+        setTimeout(()=>{q++;render();},1200);
+      };
+    } else if(qu.type==='translate'){
+      const parts=qu.data.split('|');
+      c.innerHTML=`${timerHtml}<p class="instruction">Question ${q+1}/${allQuestions.length} · Topic: ${qu.topic}</p>
+        <div class="single-card"><div class="card-content" style="font-size:17px;"><b style="color:var(--secondary);">${parts[0]}</b></div>
+        <input type="text" id="finalInput" style="width:100%;text-align:left;padding:10px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);font-size:15px;">
+        <button class="btn-check" onclick="window._checkFinal('${parts[1].replace(/'/g,"\\'")}','finalInput')">Check</button>
+        <div class="result-msg" id="finalResult"></div>
+        <div class="progress-bar"><div class="fill" style="width:${(q/allQuestions.length)*100}%"></div></div></div>`;
+      window._checkFinal=(ans,inputId)=>{
+        const inp=document.getElementById(inputId);
+        const val=normalize(inp.value);
+        const res=document.getElementById('finalResult');
+        if(val===normalize(ans)){res.className='result-msg ok';res.textContent='Correct!';score++;}
+        else{res.className='result-msg bad';res.textContent='Wrong. Correct: '+ans;}
+        setTimeout(()=>{q++;render();},1200);
+      };
+    } else {
+      const sentence=qu.data;
+      const words=sentence.split(' ').sort(()=>Math.random()-.5);
+      c.innerHTML=`${timerHtml}<p class="instruction">Question ${q+1}/${allQuestions.length} · Topic: ${qu.topic}</p>
+        <div class="single-card">
+        <div class="audio-q" style="background:rgba(6,182,212,0.05);"><button class="play-btn" onclick="speak('${sentence.replace(/'/g,"\\'")}')">🔊 Play</button></div>
+        <div class="build-area" id="buildArea"></div>
+        <div class="word-pool" id="wordPool">${words.map(x=>`<span class="word-chip" data-word="${x}" onclick="window._addWord(this)">${x}</span>`).join('')}</div>
+        <button class="btn-check" onclick="window._checkBuildFinal('${sentence.replace(/'/g,"\\'")}')">Check</button>
+        <div class="result-msg" id="finalResult"></div>
+        <div class="progress-bar"><div class="fill" style="width:${(q/allQuestions.length)*100}%"></div></div></div>`;
+      window._addWord=(el)=>{
+        if(el.classList.contains('used'))return;
+        el.classList.add('used');
+        const chip=document.createElement('span');chip.className='word-chip';chip.textContent=el.dataset.word;
+        chip.onclick=()=>{chip.remove();el.classList.remove('used');};
+        document.getElementById('buildArea').appendChild(chip);
+      };
+      window._checkBuildFinal=(correct)=>{
+        const built=[...document.querySelectorAll('#buildArea .word-chip')].map(x=>x.textContent).join(' ');
+        const res=document.getElementById('finalResult');
+        if(normalize(built)===normalize(correct)){res.className='result-msg ok';res.textContent='Correct!';score++;}
+        else{res.className='result-msg bad';res.textContent='Wrong. Correct: '+correct;}
+        setTimeout(()=>{q++;render();},1500);
+      };
+    }
+  }
+  render();
+}
+
+/* ================= GRAMMAR ================= */
+function renderGrammarTabs(){
+  const t=document.getElementById('grammarTabs');t.innerHTML='';
+  GRAMMAR_TEXTS.forEach((g,i)=>{
+    const b=document.createElement('button');b.className='subtab-btn'+(i===0?' active':'');
+    b.textContent=g.title;b.onclick=()=>{
+      document.querySelectorAll('#grammarTabs .subtab-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');renderGrammarText(i);
+    };
+    t.appendChild(b);
+  });
+  renderGrammarText(0);
+}
+function renderGrammarText(i){
+  const g=GRAMMAR_TEXTS[i];
+  document.getElementById('grammarContent').innerHTML=`
+    <h3>${g.title}</h3>
+    <div class="exercise-box" id="grammarBox">${g.html}</div>
+    <button class="btn-check" onclick="checkExerciseWithAnalysis('grammarBox',${i})">Check Answers</button>
+    <div class="result-msg" id="grammarBoxResult"></div>
+    <div id="grammarAnalysis"></div>
+    <div class="share-bar">
+      <button class="share-btn" onclick="copyResult('grammarBox')">📋 Copy</button>
+      <button class="share-btn" onclick="downloadTxt('grammarBox','Grammar_${i+1}')">📄 .txt</button>
+      <button class="share-btn" onclick="mailTo('Grammar ${g.title}','grammarBox')">✉️ Send to teacher</button>
+    </div>`;
+}
+
+/* ================= WORD FORMATION ================= */
+function renderWordformTabs(){
+  const t=document.getElementById('wordformTabs');t.innerHTML='';
+  WORDFORM_TESTS.forEach((g,i)=>{
+    const b=document.createElement('button');b.className='subtab-btn'+(i===0?' active':'');
+    b.textContent=g.title;b.onclick=()=>{
+      document.querySelectorAll('#wordformTabs .subtab-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');renderWordformText(i);
+    };
+    t.appendChild(b);
+  });
+  renderWordformText(0);
+}
+function renderWordformText(i){
+  const g=WORDFORM_TESTS[i];
+  document.getElementById('wordformContent').innerHTML=`
+    <h3>${g.title}</h3>
+    <div class="exercise-box" id="wordformBox">${g.html}</div>
+    <button class="btn-check" onclick="checkExerciseWithAnalysis('wordformBox',${i},'wordform')">Check Answers</button>
+    <div class="result-msg" id="wordformBoxResult"></div>
+    <div id="wordformAnalysis"></div>
+    <div class="share-bar">
+      <button class="share-btn" onclick="copyResult('wordformBox')">📋 Copy</button>
+      <button class="share-btn" onclick="downloadTxt('wordformBox','WordFormation_${i+1}')">📄 .txt</button>
+      <button class="share-btn" onclick="mailTo('Word Formation ${g.title}','wordformBox')">✉️ Send to teacher</button>
+    </div>`;
+}
+
+function checkExerciseWithAnalysis(boxId,testIdx,type){
+  const box=document.getElementById(boxId);if(!box)return;
+  const inputs=box.querySelectorAll('input[type="text"]');
+  const data=type==='wordform'?WORDFORM_TESTS[testIdx]:GRAMMAR_TEXTS[testIdx];
+  const analysis=data.analysis||{};
+  let correct=0; let errorsHtml='';
+  inputs.forEach((inp,i)=>{
+    const num=(i+1).toString();
+    const ans=normalize(inp.dataset.ans||'');
+    const alt=normalize(inp.dataset.alt||'');
+    const val=normalize(inp.value);
+    inp.classList.remove('correct','incorrect');
+    if(val===ans||(alt&&val===alt)){inp.classList.add('correct');correct++;}
+    else{
+      inp.classList.add('incorrect');
+      const a=analysis[num]||{};
+      const frag=a.frag||'';
+      const why=a.why||'';
+      errorsHtml+=`<div class="err-item">
+        <span class="err-num">❌ (${num})</span>
+        ${frag?`<span class="err-frag">${frag}</span><br>`:''}
+        Правильно: <span class="err-ans">${inp.dataset.ans}</span>
+        ${why?`<span class="err-why">${why}</span>`:''}
+      </div>`;
+    }
+  });
+  const res=document.getElementById(boxId+'Result');
+  if(res){res.className='result-msg '+(correct===inputs.length?'ok':'bad');res.textContent=`Correct: ${correct} / ${inputs.length}`;}
+  const analysisBox=document.getElementById(type==='wordform'?'wordformAnalysis':'grammarAnalysis');
+  if(analysisBox){if(errorsHtml)analysisBox.innerHTML=`<div class="error-analysis"><h4>📖 Подробный разбор ошибок</h4>${errorsHtml}</div>`;else analysisBox.innerHTML='';}
+}
+
+/* ================= WRITING (с OCR и подсветкой) ================= */
+function renderWritingTabs(){
+  const t=document.getElementById('writingTabs');t.innerHTML='';
+  WRITING_LETTERS.forEach((l,i)=>{
+    const b=document.createElement('button');b.className='subtab-btn'+(i===0?' active':'');
+    b.textContent=l.title;b.onclick=()=>{
+      document.querySelectorAll('#writingTabs .subtab-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');renderWritingLetter(i);
+    };
+    t.appendChild(b);
+  });
+  renderWritingLetter(0);
+}
+function renderWritingLetter(i){
+  currentWritingIndex=i;
+  const l=WRITING_LETTERS[i];
+  document.getElementById('writingContent').innerHTML=`
+    <h3>${l.title}</h3>
+    <div class="exercise-box">${l.task}</div>
+    <h3>Plan:</h3>
+    <ul style="color:var(--text-light);line-height:1.8;font-size:14px;">
+      <li>Greeting + thanks for the letter</li><li>Answer 1</li><li>Answer 2</li><li>Answer 3</li><li>Closing + signature</li>
+    </ul>
+    <div class="photo-upload" onclick="document.getElementById('letterPhoto').click()">
+      📷 Upload photo of handwritten letter (OCR)
+      <input type="file" id="letterPhoto" accept="image/*" style="display:none;" onchange="handleLetterPhoto(event)">
+      <img id="letterPreview" class="photo-preview">
+      <div id="ocrStatus" class="ocr-status"></div>
+    </div>
+    <div id="letterEditor" class="letter-editor" contenteditable="true" placeholder="Dear ..., ..."></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+      <button class="btn-check" onclick="checkLetter()">✅ Check letter</button>
+      <button class="share-btn" onclick="toggleLetterExample()">👀 Show example</button>
+    </div>
+    <div id="letterExampleBox" style="display:none;" class="example-box"></div>
+    <div id="letterCheckResult"></div>
+    <div class="share-bar">
+      <button class="share-btn" onclick="copyLetter()">📋 Copy</button>
+      <button class="share-btn" onclick="downloadLetter()">📄 .txt</button>
+      <button class="share-btn" onclick="mailLetter()">✉️ Send to teacher</button>
+    </div>`;
+}
+function toggleLetterExample(){
+  const box=document.getElementById('letterExampleBox');
+  const l=WRITING_LETTERS[currentWritingIndex];
+  if(box.style.display==='none'){box.style.display='block';box.innerHTML='<b>Example (120–140 words):</b><br>'+l.example.replace(/\n/g,'<br>');}
+  else box.style.display='none';
+}
+async function handleLetterPhoto(ev){
+  const file=ev.target.files[0]; if(!file)return;
+  const img=document.getElementById('letterPreview');
+  img.src=URL.createObjectURL(file); img.style.display='block';
+  const status=document.getElementById('ocrStatus');
+  status.textContent='Recognizing text...';
+  try{
+    const result=await Tesseract.recognize(file,'eng',{logger:m=>{if(m.status==='recognizing text')status.textContent='OCR: '+Math.round(m.progress*100)+'%';}});
+    const text=result.data.text.trim();
+    document.getElementById('letterEditor').innerText=text;
+    status.textContent='OCR done. Check the text and click Check letter.';
+  }catch(e){status.textContent='OCR error: '+e.message;}
+}
+function getLetterText(){return document.getElementById('letterEditor').innerText||'';}
+function highlightLetter(text,issues){
+  let html=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  issues.forEach(iss=>{
+    const re=new RegExp('\\b'+iss.word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','gi');
+    html=html.replace(re,'<span class="spell-error" title="'+iss.hint+'">$&</span>');
+  });
+  return html.replace(/\n/g,'<br>');
+}
+const COMMON_WORDS = new Set(("the a an and or but if because so to of in on at for with from by about as into over after before between under during without through school teacher student lesson subject class homework exam test mark result club activity sport gym pitch court pool stadium uniform rule punish detention trip museum event concert photo holiday summer winter autumn spring letter friend family like love enjoy go went gone do did done have had has be was were been is are am write wrote written read take took taken make made get got give gave see saw come came think thought know knew say said tell told will would should must may might need want play study learn improve prepare pass fail join rehearse perform celebrate visit organise organize take part in good bad big small easy difficult favourite main optional academic social studies literature maths physics english russian history pe art music drama chess charity fair handmade things people need talent show eco day plant trees recite poems act short plays feel more confident my your his her its our their this that these those i you he she it we they me him her us them").split(/\s+/));
+function checkLetter(){
+  const raw=getLetterText().trim();
+  const l=WRITING_LETTERS[currentWritingIndex];
+  const words=raw.split(/\s+/).filter(Boolean);
+  const wordCount=words.length;
+  const issues=[];
+  words.forEach(w=>{
+    const clean=w.toLowerCase().replace(/[^a-z']/g,'');
+    if(clean.length<3)return;
+    if(/(.)\1{2,}/.test(clean) && !COMMON_WORDS.has(clean)){issues.push({word:w,hint:'Возможная орфографическая ошибка (повтор букв).'});return;}
+    if(!COMMON_WORDS.has(clean) && /^[a-z]+$/.test(clean) && clean.length>3){
+      issues.push({word:w,hint:'Слово не найдено в базовом словаре — проверьте орфографию.'});
+    }
+  });
+  let html=`<div class="check-results"><b>Word count:</b> ${wordCount} (norm: 120–140)<br>`;
+  if(wordCount<120)html+=`<span class="warn">⚠️ Слишком мало слов.</span><br>`;
+  else if(wordCount>140)html+=`<span class="warn">⚠️ Слишком много слов.</span><br>`;
+  else html+=`<span class="ok">✅ Объём в норме.</span><br>`;
+  const low=raw.toLowerCase();
+  if(!/dear\s+\w+/.test(low))html+=`<span class="bad">❌ Нет приветствия (Dear ...).</span><br>`;
+  if(!/best wishes|yours|sincerely/.test(low))html+=`<span class="bad">❌ Нет завершения (Best wishes / Yours).</span><br>`;
+  l.keywords.forEach((group,gi)=>{
+    const found=group.some(w=>low.includes(w.toLowerCase()));
+    html+=found?`<span class="ok">✅ Вопрос ${gi+1}: ключевые слова найдены.</span><br>`:`<span class="warn">⚠️ Вопрос ${gi+1}: возможно, не раскрыт.</span><br>`;
+  });
+  html+='</div>';
+  document.getElementById('letterCheckResult').innerHTML=html;
+  const editor=document.getElementById('letterEditor');
+  editor.innerHTML=highlightLetter(raw,issues);
+}
+function copyLetter(){navigator.clipboard.writeText(getLetterText()).then(()=>alert('Copied!'));}
+function downloadLetter(){
+  const blob=new Blob([getLetterText()],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Letter.txt';a.click();
+}
+function mailLetter(){
+  const subj='Writing letter';
+  const body=getLetterText();
+  location.href='mailto:'+encodeURIComponent(settings.email||'')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+}
+
+/* ================= MONOLOGUES (без helpers) ================= */
+function renderMonologues(){
+  const c=document.getElementById('monoContent');
+  const m=MONOLOGUES[currentMonoIndex];
+  c.innerHTML=`
+    <div class="subtabs">${MONOLOGUES.map((x,i)=>`<button class="subtab-btn${i===currentMonoIndex?' active':''}" onclick="currentMonoIndex=${i};renderMonologues();">${i+1}</button>`).join('')}</div>
+    <h3>${m.title}</h3>
+    <div class="exercise-box"><b>Task:</b><br>You are going to give a talk about school. You will have to start in 1.5 minutes and speak for not more than 2 minutes (10–12 sentences). Remember to say:<br><ul>${m.points.map(p=>`<li>${p}</li>`).join('')}</ul></div>
+    <button class="share-btn" onclick="toggleMonoExample()">👀 Show example</button>
+    <div id="monoExampleBox" style="display:none;" class="example-box"></div>
+    <button class="rec-btn" id="recBtnMono" onclick="toggleRecording('mono')">🎙 Record monologue</button>
+    <div class="processing" id="procMono">Converting...</div>
+    <div class="share-bar">
+      <button class="share-btn" onclick="downloadLastMp3('monologue')">💾 Save MP3</button>
+    </div>`;
+}
+function toggleMonoExample(){
+  const box=document.getElementById('monoExampleBox');const m=MONOLOGUES[currentMonoIndex];
+  if(box.style.display==='none'){box.style.display='block';box.innerHTML='<b>Example:</b><br>'+m.example;}
+  else box.style.display='none';
+}
+
+/* ================= ASSISTANT ================= */
+function renderAssistant(){
+  const c=document.getElementById('assistantContent');
+  const q=ASSISTANT_QUESTIONS[currentAssistantQ];
+  c.innerHTML=`
+    <div class="audio-q"><div class="q-num">QUESTION ${currentAssistantQ+1}/20</div>
+      <button class="play-btn" onclick="speak('${q.replace(/'/g,"\\'")}')">🔊 Play question</button>
+      <button class="play-btn" onclick="document.getElementById('assistantQText').style.display='block'">👀 Show question</button>
+    </div>
+    <div id="assistantQText" style="display:none;" class="example-box">${q}</div>
+    <button class="rec-btn" id="recBtnAssist" onclick="toggleRecording('assist')">🎙 Record answer</button>
+    <div class="processing" id="procAssist">Converting...</div>
+    <div class="card-nav">
+      <button class="share-btn" onclick="if(currentAssistantQ>0){currentAssistantQ--;renderAssistant();}">← Prev</button>
+      <button class="share-btn" onclick="if(currentAssistantQ<ASSISTANT_QUESTIONS.length-1){currentAssistantQ++;renderAssistant();}">Next question →</button>
+    </div>
+    <div class="share-bar"><button class="share-btn" onclick="downloadLastMp3('answer')">💾 Save MP3</button></div>
+    <p class="instruction" style="text-align:center;margin-top:10px;">Ответьте на вопрос, запишите ответ, затем нажмите «Next question».</p>`;
+  speak(q);
+}
+
+/* ================= SPEECH, MP3, FOCUS, SETTINGS ================= */
+function speak(text){
+  if(!settings.sound)return;
+  if(!('speechSynthesis' in window))return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='en-US';u.rate=0.95;
+  window.speechSynthesis.speak(u);
+}
+function stopSpeech(){if('speechSynthesis' in window)window.speechSynthesis.cancel();}
+
+async function toggleRecording(target){
+  if(isRecording){
+    isRecording=false;
+    if(mediaRecorder&&mediaRecorder.state!=='inactive')mediaRecorder.stop();
+    return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder=new MediaRecorder(stream);
+    audioChunks=[];
+    currentRecTarget=target;
+    const btn=document.getElementById(target==='mono'?'recBtnMono':target==='assist'?'recBtnAssist':target==='say'?'recBtnSay':null);
+    mediaRecorder.ondataavailable=e=>{if(e.data.size>0)audioChunks.push(e.data);};
+    mediaRecorder.onstop=async()=>{
+      isRecording=false;
+      if(btn){btn.classList.remove('recording');btn.textContent='🎙 Record';}
+      const blob=new Blob(audioChunks,{type:'audio/webm'});
+      lastMp3Blob=blob;
+      const proc=document.getElementById('proc'+(target==='mono'?'Mono':target==='assist'?'Assist':'Say'));
+      if(proc){proc.style.display='block';proc.textContent='Готово. MP3 можно скачать.';setTimeout(()=>{proc.style.display='none';},2000);}
+      stream.getTracks().forEach(t=>t.stop());
+    };
+    mediaRecorder.start();
+    isRecording=true;
+    if(btn){btn.classList.add('recording');btn.textContent='⏹ Stop';}
+  }catch(e){alert('Нет доступа к микрофону: '+e.message);}
+}
+function downloadLastMp3(name){
+  if(!lastMp3Blob){alert('Сначала запишите аудио.');return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(lastMp3Blob);a.download=(name||'audio')+'.webm';a.click();
+}
+
+function activateFocusLock(){
+  focusActive=true;focusViolations=0;
+  document.getElementById('focusBadge').style.display='block';
+  window._focusHandler=()=>{if(focusActive){focusViolations++;document.getElementById('focusBadge').textContent='🔒 Focus mode — violations: '+focusViolations;}};
+  window.addEventListener('blur',window._focusHandler);
+}
+function deactivateFocusLock(){
+  focusActive=false;
+  document.getElementById('focusBadge').style.display='none';
+  if(window._focusHandler)window.removeEventListener('blur',window._focusHandler);
+}
+
+function loadSettings(){
+  document.getElementById('studentName').value=settings.name;
+  document.getElementById('teacherEmail').value=settings.email;
+  document.getElementById('focusLockToggle').checked=settings.focusLock;
+  document.getElementById('soundToggle').checked=settings.sound;
+}
+function saveSettings(){
+  settings.name=document.getElementById('studentName').value;
+  settings.email=document.getElementById('teacherEmail').value;
+  settings.focusLock=document.getElementById('focusLockToggle').checked;
+  settings.sound=document.getElementById('soundToggle').checked;
+  alert('Settings saved.');
+}
+
+/* ================= ОБЩИЕ УТИЛИТЫ ================= */
+function downloadTxt(id,filename){
+  const el=document.getElementById(id);if(!el)return;
+  let text=el.innerText||el.textContent||'';
+  const blob=new Blob([text],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename+'.txt';a.click();
+}
+function mailTo(subject,id){
+  const el=document.getElementById(id);if(!el)return;
+  const body=el.innerText||el.textContent||'';
+  location.href='mailto:'+encodeURIComponent(settings.email||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+}
+function copyResult(id){
+  const el=document.getElementById(id);if(!el)return;
+  navigator.clipboard.writeText(el.innerText||el.textContent||'').then(()=>alert('Copied!'));
+}
+</script>
+</body>
+</html>
